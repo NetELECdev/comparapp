@@ -622,7 +622,7 @@ onMounted(async () => {
 .logo-picker-badge {
   position: absolute; bottom: -1px; right: -1px;
   width: 16px; height: 16px; border-radius: 50%;
-  background: var(--accent-gold); color: #1a1410;
+  background: var(--accion); color: #1a1410;
   display: flex; align-items: center; justify-content: center;
   border: 2px solid var(--bg-deep);
 }

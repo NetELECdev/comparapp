@@ -157,6 +157,21 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
+/* Precios de cada pantalla (clases propias de cada página) en DM Mono */
+.detalle-precio,
+.detalle-precio-tachado,
+.sni-precio,
+.item-precio,
+.prod-precio,
+.opt-total,
+.opt-prod-precio,
+.opt-total-footer,
+.precio-oferta,
+.precio-normal {
+  font-family: var(--font-precio);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
 .precio-mono .signo {
   font-size: 0.68em;
   margin-right: 0.12em;

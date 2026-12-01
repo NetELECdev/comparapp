@@ -911,7 +911,7 @@ onMounted(async () => {
 .alerts-banner-icon {
   width: 40px; height: 40px;
   border-radius: 50%;
-  background: var(--accent-gold);
+  background: var(--accion);
   color: #1a1a1a;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
@@ -1553,8 +1553,9 @@ onMounted(async () => {
 }
 .paravos-price-new { color: var(--oferta); }
 .paravos-badge {
-  background: var(--oferta);
-  color: #1A1204;
+  background: color-mix(in srgb, var(--oferta) 18%, var(--bg-card));
+  color: var(--oferta);
+  border: 1px solid color-mix(in srgb, var(--oferta) 35%, transparent);
   box-shadow: none;
   font-family: var(--font-precio);
 }

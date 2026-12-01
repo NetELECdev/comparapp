@@ -467,7 +467,7 @@ async function guardar() {
 }
 .toggle-switch.on .toggle-thumb {
   left: calc(100% - 20px);
-  background: var(--accent-gold);
+  background: var(--accion);
 }
 
 /* ─── ALERTS ─── */

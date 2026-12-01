@@ -140,7 +140,7 @@ function calcularDescuento(normal, oferta) {
 <style scoped>
 /* Sin tokens locales — usa las variables globales del tema (--bg-card, --text-primary, etc.) */
 .ofertas-page {
-  --accent-fire: #fb923c;
+  --accent-fire: var(--oferta);
   position: relative;
   min-height: 100vh;
   color: var(--text-primary);
@@ -162,13 +162,13 @@ function calcularDescuento(normal, oferta) {
 
 .back-btn {
   width: 40px; height: 40px; border-radius: 50%;
-  background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);
+  background: var(--surface-2); border: 1px solid var(--border-subtle);
   color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
   cursor: pointer; transition: all 0.25s;
 }
 
 .back-btn:hover {
-  background: rgba(255,255,255,0.08); border-color: rgba(232,196,160,0.25);
+  background: var(--surface-2); border-color: color-mix(in srgb, var(--accion-texto) 25%, transparent);
   color: var(--text-primary); transform: scale(1.05);
 }
 
@@ -183,14 +183,14 @@ function calcularDescuento(normal, oferta) {
 .filter-chip {
   padding: 0.4rem 0.875rem; border-radius: 999px;
   border: 1px solid var(--border-subtle);
-  background: rgba(255,255,255,0.02);
+  background: var(--surface-2);
   color: var(--text-secondary); font-size: 0.8rem;
   cursor: pointer; transition: all 0.25s;
 }
 
 .filter-chip:hover, .filter-chip.active {
-  background: rgba(251, 146, 60, 0.15);
-  border-color: rgba(251, 146, 60, 0.3);
+  background: color-mix(in srgb, var(--oferta) 15%, transparent);
+  border-color: color-mix(in srgb, var(--oferta) 30%, transparent);
   color: var(--accent-fire);
 }
 
@@ -212,8 +212,8 @@ function calcularDescuento(normal, oferta) {
 }
 
 .oferta-card:hover {
-  background: rgba(255,255,255,0.05);
-  border-color: rgba(251, 146, 60, 0.2);
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--oferta) 20%, transparent);
   transform: translateY(-2px);
 }
 
@@ -221,17 +221,17 @@ function calcularDescuento(normal, oferta) {
 .descuento-badge {
   position: absolute; top: 0.75rem; right: 0.75rem;
   padding: 0.25rem 0.625rem;
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+  background: linear-gradient(135deg, var(--caro), #dc2626);
   color: white; font-size: 0.8rem; font-weight: 700;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--caro) 30%, transparent);
 }
 
 /* Imagen */
 .oferta-img {
   width: 80px; height: 80px;
   border-radius: 12px; overflow: hidden;
-  background: rgba(255,255,255,0.05);
+  background: var(--surface-2);
   flex-shrink: 0; cursor: pointer;
 }
 
@@ -248,8 +248,8 @@ function calcularDescuento(normal, oferta) {
 .oferta-categoria {
   display: inline-flex; align-self: flex-start;
   padding: 0.15rem 0.5rem;
-  background: rgba(251, 146, 60, 0.1);
-  border: 1px solid rgba(251, 146, 60, 0.2);
+  background: color-mix(in srgb, var(--oferta) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--oferta) 20%, transparent);
   border-radius: 999px;
   color: var(--accent-fire); font-size: 0.7rem; font-weight: 600;
 }
@@ -260,7 +260,7 @@ function calcularDescuento(normal, oferta) {
 }
 
 .oferta-marca { color: var(--text-secondary); font-size: 0.8rem; margin: 0; }
-.oferta-comercio { color: rgba(245,240,235,0.4); font-size: 0.75rem; margin: 0; }
+.oferta-comercio { color: var(--text-muted); font-size: 0.75rem; margin: 0; }
 
 /* Precios */
 .oferta-precios {
@@ -268,12 +268,12 @@ function calcularDescuento(normal, oferta) {
 }
 
 .precio-normal {
-  color: rgba(245,240,235,0.4); font-size: 0.85rem;
+  color: var(--text-muted); font-size: 0.85rem;
   text-decoration: line-through;
 }
 
 .precio-oferta {
-  color: #4ade80; font-size: 1.2rem; font-weight: 700;
+  color: var(--oferta); font-size: 1.25rem; font-weight: 500;
 }
 
 /* Acciones */
@@ -284,15 +284,15 @@ function calcularDescuento(normal, oferta) {
 
 .ver-btn {
   padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, rgba(251,146,60,0.2), rgba(251,146,60,0.1));
-  border: 1px solid rgba(251,146,60,0.3);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--oferta) 20%, transparent), color-mix(in srgb, var(--oferta) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--oferta) 30%, transparent);
   border-radius: 10px;
   color: var(--accent-fire); font-size: 0.8rem; font-weight: 600;
   cursor: pointer; transition: all 0.25s;
 }
 
 .ver-btn:hover {
-  background: linear-gradient(135deg, rgba(251,146,60,0.3), rgba(251,146,60,0.2));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--oferta) 30%, transparent), color-mix(in srgb, var(--oferta) 20%, transparent));
   transform: translateY(-1px);
 }
 
@@ -304,7 +304,7 @@ function calcularDescuento(normal, oferta) {
 
 .loading-spinner {
   width: 32px; height: 32px;
-  border: 2px solid rgba(255,255,255,0.1);
+  border: 2px solid var(--border-subtle);
   border-top-color: var(--accent-fire); border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -333,4 +333,31 @@ function calcularDescuento(normal, oferta) {
 .stagger-6 { animation-delay: 0.3s; }
 .stagger-7 { animation-delay: 0.35s; }
 .stagger-8 { animation-delay: 0.4s; }
+
+/* ══ Opción A "Góndola de noche" ══ */
+/* La tarjeta se acomoda en el celular: el botón va abajo a lo ancho */
+.oferta-card { flex-wrap: wrap; align-items: flex-start; }
+.oferta-info { padding-right: 4.5rem; }
+.oferta-actions { width: 100%; flex-direction: row; }
+.ver-btn {
+  width: 100%;
+  background: var(--accion);
+  border: none;
+  color: var(--accion-sobre);
+  font-weight: 700;
+}
+.ver-btn:hover { background: var(--accion); filter: brightness(1.05); }
+
+/* Descuento = oferta (ámbar), no rojo */
+.descuento-badge {
+  background: color-mix(in srgb, var(--oferta) 18%, var(--bg-card));
+  color: var(--oferta);
+  border: 1px solid color-mix(in srgb, var(--oferta) 35%, transparent);
+  box-shadow: none;
+  font-family: var(--font-precio);
+  font-weight: 500;
+}
+
+.oferta-comercio { font-size: 0.78rem; color: var(--text-secondary); margin: 0; }
+.oferta-vence { font-size: 0.75rem; color: var(--text-muted); margin: 0.25rem 0 0; }
 </style>

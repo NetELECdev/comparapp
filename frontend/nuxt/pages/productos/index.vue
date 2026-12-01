@@ -733,7 +733,7 @@ onMounted(async () => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -745,7 +745,7 @@ onMounted(async () => {
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
   transform: scale(1.05);
@@ -883,7 +883,7 @@ onMounted(async () => {
 }
 
 .comercio-dropdown-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
 }
 
 .comercio-dropdown-item.active {
@@ -914,12 +914,12 @@ onMounted(async () => {
 
 .search-bar.search-focused {
   border-color: var(--border-glow);
-  box-shadow: 0 0 0 3px rgba(232, 196, 160, 0.08), var(--shadow-glow);
-  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accion-texto) 8%, transparent), var(--shadow-glow);
+  background: var(--surface-2);
 }
 
 .search-bar.search-has-value {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
 }
 
 .search-icon {
@@ -952,7 +952,7 @@ onMounted(async () => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: flex;
@@ -964,9 +964,9 @@ onMounted(async () => {
 }
 
 .search-clear:hover {
-  background: rgba(251, 113, 133, 0.1);
-  border-color: rgba(251, 113, 133, 0.3);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 10%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 30%, transparent);
+  color: var(--caro);
 }
 
 .results-header {
@@ -988,10 +988,10 @@ onMounted(async () => {
   color: var(--accent-gold);
   font-size: 0.75rem;
   font-weight: 600;
-  background: rgba(232, 196, 160, 0.1);
+  background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
-  border: 1px solid rgba(232, 196, 160, 0.2);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 20%, transparent);
 }
 
 .sort-bar {
@@ -1027,7 +1027,7 @@ onMounted(async () => {
   padding: 0.4rem 0.875rem;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface-2);
   color: var(--text-secondary);
   font-size: 0.8rem;
   font-weight: 500;
@@ -1036,16 +1036,18 @@ onMounted(async () => {
 }
 
 .sort-chip:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
 }
 
+/* Opción A: el chip elegido se rellena con el lima de acción */
 .sort-chip.active {
-  background: linear-gradient(135deg, rgba(232, 196, 160, 0.15), rgba(232, 196, 160, 0.08));
-  border-color: rgba(232, 196, 160, 0.3);
-  color: var(--accent-gold);
-  box-shadow: 0 0 15px rgba(232, 196, 160, 0.1);
+  background: var(--accion);
+  border-color: transparent;
+  color: var(--accion-sobre);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .nombre-grupo {
@@ -1059,8 +1061,8 @@ onMounted(async () => {
 }
 
 .nombre-grupo.tiene-competencia {
-  border-color: rgba(232, 196, 160, 0.2);
-  box-shadow: 0 0 20px rgba(232, 196, 160, 0.05);
+  border-color: color-mix(in srgb, var(--accion-texto) 20%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accion-texto) 5%, transparent);
 }
 
 .grupo-header {
@@ -1068,8 +1070,8 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background: linear-gradient(135deg, rgba(232, 196, 160, 0.08), rgba(232, 196, 160, 0.02));
-  border-bottom: 1px solid rgba(232, 196, 160, 0.1);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 8%, transparent), color-mix(in srgb, var(--accion-texto) 2%, transparent));
+  border-bottom: 1px solid color-mix(in srgb, var(--accion-texto) 10%, transparent);
   flex-wrap: wrap;
   gap: 0.5rem;
 }
@@ -1096,11 +1098,11 @@ onMounted(async () => {
   font-weight: 600;
 }
 
-.stat-min { color: #34d399; }
-.stat-max { color: #fb7185; }
+.stat-min { color: var(--barato); }
+.stat-max { color: var(--caro); }
 .stat-diff { 
   color: var(--accent-gold); 
-  background: rgba(232, 196, 160, 0.1);
+  background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
 }
@@ -1124,7 +1126,7 @@ onMounted(async () => {
 .loading-spinner {
   width: 32px;
   height: 32px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid var(--border-subtle);
   border-top-color: var(--accent-gold);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -1173,7 +1175,7 @@ onMounted(async () => {
 .back-btn-text {
   margin-top: 0.5rem;
   padding: 0.625rem 1.25rem;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
@@ -1184,7 +1186,7 @@ onMounted(async () => {
 }
 
 .back-btn-text:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
 }
@@ -1202,12 +1204,12 @@ onMounted(async () => {
   padding: 0.875rem 1.125rem;
   width: calc(100% - 3rem);
   max-width: 560px;
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.18), rgba(167, 139, 250, 0.08));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 18%, transparent), color-mix(in srgb, var(--accion-texto) 8%, transparent));
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid rgba(167, 139, 250, 0.25);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 25%, transparent);
   border-radius: var(--radius-xl);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 24px rgba(167, 139, 250, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 24px color-mix(in srgb, var(--accion-texto) 10%, transparent);
 }
 
 .compare-info {
@@ -1232,7 +1234,7 @@ onMounted(async () => {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -1243,9 +1245,9 @@ onMounted(async () => {
 }
 
 .compare-clear:hover {
-  background: rgba(251, 113, 133, 0.1);
-  border-color: rgba(251, 113, 133, 0.3);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 10%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 30%, transparent);
+  color: var(--caro);
 }
 
 .compare-btn-float {
@@ -1253,8 +1255,8 @@ onMounted(async () => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(167, 139, 250, 0.1));
-  border: 1px solid rgba(167, 139, 250, 0.3);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 20%, transparent), color-mix(in srgb, var(--accion-texto) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 30%, transparent);
   border-radius: var(--radius-md);
   color: #c4b5fd;
   font-size: 0.85rem;
@@ -1264,8 +1266,8 @@ onMounted(async () => {
 }
 
 .compare-btn-float:hover {
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.3), rgba(167, 139, 250, 0.15));
-  border-color: rgba(167, 139, 250, 0.5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 30%, transparent), color-mix(in srgb, var(--accion-texto) 15%, transparent));
+  border-color: color-mix(in srgb, var(--accion-texto) 50%, transparent);
   color: #ddd6fe;
   transform: translateY(-1px);
 }
@@ -1285,8 +1287,8 @@ onMounted(async () => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(232, 196, 160, 0.1);
-  border: 1px solid rgba(232, 196, 160, 0.25);
+  background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 25%, transparent);
   color: var(--accent-gold);
   display: flex;
   align-items: center;
@@ -1297,8 +1299,8 @@ onMounted(async () => {
 }
 
 .search-scan:hover {
-  background: rgba(232, 196, 160, 0.18);
-  border-color: rgba(232, 196, 160, 0.4);
+  background: color-mix(in srgb, var(--accion-texto) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accion-texto) 40%, transparent);
 }
 
 .scan-msg {
@@ -1307,8 +1309,8 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  background: rgba(251, 113, 133, 0.08);
-  border: 1px solid rgba(251, 113, 133, 0.25);
+  background: color-mix(in srgb, var(--caro) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--caro) 25%, transparent);
   border-radius: var(--radius-md);
   font-size: 0.82rem;
   color: var(--text-primary);
@@ -1316,7 +1318,7 @@ onMounted(async () => {
 .scan-msg-close {
   width: 24px; height: 24px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--surface-2);
   border: none;
   color: var(--text-secondary);
   display: flex; align-items: center; justify-content: center;

@@ -355,7 +355,7 @@ function showComingSoon() {
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid var(--border-glow);
-  box-shadow: 0 0 20px rgba(232,196,160,0.15);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accion-texto) 15%, transparent);
 }
 .avatar-badge {
   position: absolute;
@@ -363,8 +363,8 @@ function showComingSoon() {
   font-size: 10px; font-weight: 600;
   padding: 2px 7px; border-radius: 20px;
 }
-.badge-admin { background: rgba(232,196,160,0.2); color: var(--accent-gold); border: 1px solid var(--border-glow); }
-.badge-user  { background: rgba(96,165,250,0.12); color: var(--accent-blue); border: 1px solid rgba(96,165,250,0.25); }
+.badge-admin { background: color-mix(in srgb, var(--accion-texto) 20%, transparent); color: var(--accent-gold); border: 1px solid var(--border-glow); }
+.badge-user  { background: color-mix(in srgb, var(--accent-blue) 12%, transparent); color: var(--accent-blue); border: 1px solid color-mix(in srgb, var(--accent-blue) 25%, transparent); }
 
 .perfil-name { font-size: 18px; font-weight: 700; color: var(--text-primary); margin: 4px 0 0; }
 .perfil-email { font-size: 12px; color: var(--text-secondary); }
@@ -407,23 +407,23 @@ function showComingSoon() {
 }
 .btn-editar:hover { border-color: var(--border-glow); }
 .btn-salir {
-  background: rgba(251,113,133,0.08);
+  background: color-mix(in srgb, var(--caro) 8%, transparent);
   color: var(--accent-rose);
-  border-color: rgba(251,113,133,0.2);
+  border-color: color-mix(in srgb, var(--caro) 20%, transparent);
 }
-.btn-salir:hover { background: rgba(251,113,133,0.15); }
+.btn-salir:hover { background: color-mix(in srgb, var(--caro) 15%, transparent); }
 
 .btn-admin {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   margin-top: 4px; padding: 8px 16px;
   border-radius: var(--radius-sm);
   font-size: 12px; font-weight: 500;
-  background: rgba(232,196,160,0.08);
+  background: color-mix(in srgb, var(--accion-texto) 8%, transparent);
   border: 1px solid var(--border-glow);
   color: var(--accent-gold); cursor: pointer;
   transition: all 0.2s;
 }
-.btn-admin:hover { background: rgba(232,196,160,0.15); }
+.btn-admin:hover { background: color-mix(in srgb, var(--accion-texto) 15%, transparent); }
 
 /* Info */
 .perfil-info { padding: 16px; display: flex; flex-direction: column; gap: 0; }
@@ -484,10 +484,10 @@ function showComingSoon() {
   color: var(--accent-gold); padding: 0;
   display: flex; align-items: center; justify-content: center;
   margin-top: -14px;
-  box-shadow: 0 4px 16px rgba(232,196,160,0.25);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accion-texto) 25%, transparent);
 }
 .btn-password {
-  background: rgba(255,255,255,0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
 }
@@ -543,7 +543,7 @@ function showComingSoon() {
 .pw-btn-cancelar:hover { border-color: var(--border-glow); color: var(--text-primary); }
 .pw-btn-guardar {
   flex: 1; padding: 0.625rem;
-  background: var(--accent-gold); border: none;
+  background: var(--accion); border: none;
   border-radius: var(--radius-sm); color: #1a1410;
   font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
 }

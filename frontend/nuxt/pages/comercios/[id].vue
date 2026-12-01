@@ -467,7 +467,7 @@ onMounted(async () => {
   width:18px; height:18px; border-radius:50%;
   background:var(--text-muted); transition:all 0.3s;
 }
-.toggle-switch.on .toggle-thumb { left:calc(100% - 20px); background:var(--accent-gold); }
+.toggle-switch.on .toggle-thumb { left:calc(100% - 20px); background: var(--accion); }
 
 /* ALERTS */
 .alert-error, .alert-success {
