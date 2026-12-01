@@ -289,7 +289,8 @@ function onImageError(e: Event) {
   font-weight: 700;
 }
 .pill-barato { color: var(--barato); background: var(--barato-dim); }
-.pill-caro   { color: var(--caro);   background: var(--caro-dim); }
+/* "Más caro" con borde (los botones van rellenos), así no se confunde con la acción */
+.pill-caro   { color: var(--caro);   background: var(--caro-dim); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--caro) 45%, transparent); }
 .pill-oferta { color: var(--oferta); background: var(--oferta-dim); }
 
 .row-meta {

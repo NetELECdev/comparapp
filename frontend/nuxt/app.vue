@@ -43,11 +43,11 @@ html, body, #__nuxt {
 /* Color base por tema: coincide con el final del degradado de DynamicBackground (modo liso) */
 html,
 body {
-  background: #0D0E12;
+  background: #2B2D31;
 }
 html[data-tema="light"],
 html[data-tema="light"] body {
-  background: #EEF0F4;
+  background: #9CAF88;
 }
 
 /* Espacio inferior para que el contenido no quede tapado por el nav */

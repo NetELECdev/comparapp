@@ -58,11 +58,11 @@ const overlayStyle = computed(() => {
 .dynamic-bg-liso {
   position: absolute;
   inset: 0;
-  background: #0D0E12;
+  background: #2B2D31;
 }
 /* Tema resuelto por CSS (atributo data-tema en <html>), no por JS: evita el desfasaje de hidratacion SSG */
 [data-tema="light"] .dynamic-bg-liso {
-  background: #EEF0F4;
+  background: #9CAF88;
 }
 .dynamic-bg-img {
   position: absolute;

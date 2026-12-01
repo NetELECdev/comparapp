@@ -1081,7 +1081,7 @@ onMounted(async () => {
 .prod-info { flex:1; min-width:0; }
 .prod-nombre { color:var(--text-primary); font-size:0.9rem; font-weight:600; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .prod-meta { color:var(--text-muted); font-size:0.75rem; margin:0.15rem 0 0; }
-.prod-aviso { color:var(--oferta); font-size:0.7rem; margin:0.2rem 0 0; }
+.prod-aviso { color:var(--accent-amber); font-size:0.7rem; margin:0.2rem 0 0; }
 .prod-precio { color:var(--text-primary); font-size:0.9rem; font-weight:700; flex-shrink:0; }
 
 /* Sort bar (modal buscar) */
@@ -1170,8 +1170,8 @@ onMounted(async () => {
 .opt-sin-precio {
   display:flex; align-items:center; gap:0.5rem;
   padding:0.6rem 0.875rem;
-  background:color-mix(in srgb, var(--oferta) 8%, transparent); border:1px solid color-mix(in srgb, var(--oferta) 25%, transparent);
-  border-radius:var(--radius-sm); font-size:0.78rem; color:var(--oferta);
+  background:color-mix(in srgb, var(--accent-amber) 8%, transparent); border:1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
+  border-radius:var(--radius-sm); font-size:0.78rem; color:var(--accent-amber);
   margin-bottom:0.75rem;
 }
 .opt-sort-bar {
@@ -1218,7 +1218,7 @@ onMounted(async () => {
 .opt-prod-detalle { color:var(--text-muted); flex-shrink:0; }
 .opt-prod-precio { color:var(--text-primary); font-weight:600; flex-shrink:0; }
 .opt-prod-precio--viejo { color:var(--text-muted); }
-.opt-viejo-tag { font-size:0.65rem; color:var(--oferta); margin-left:0.25rem; }
+.opt-viejo-tag { font-size:0.65rem; color:var(--accent-amber); margin-left:0.25rem; }
 .opt-prod-faltante { opacity:0.6; }
 .opt-prod-faltante-tag { font-size:0.67rem; color:var(--caro); flex-shrink:0; }
 

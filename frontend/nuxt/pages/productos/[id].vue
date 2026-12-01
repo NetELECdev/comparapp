@@ -994,9 +994,9 @@ onMounted(async () => {
 
 .sns-min { color: var(--barato); }
 .sns-max { color: var(--caro); }
-.sns-avg { color: var(--accent-gold); }
+.sns-avg { color: var(--text-secondary); }
 .sns-diff {
-  color: var(--accent-gold);
+  color: var(--text-secondary);
   background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
@@ -1211,10 +1211,10 @@ onMounted(async () => {
   width: 100%;
   margin-top: 0.5rem;
   padding: 0.625rem 0.875rem;
-  background: color-mix(in srgb, var(--oferta) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--oferta) 25%, transparent);
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 25%, transparent);
   border-radius: var(--radius-sm);
-  color: var(--oferta);
+  color: var(--accent-amber);
   font-size: 0.78rem;
   line-height: 1.4;
 }

@@ -13,75 +13,78 @@
 }
 
 /* ══════════════════════════════════════════
-   PALETA "GÓNDOLA DE NOCHE" (opción A, dic 2026)
-   Una sola superficie neutra para las tarjetas; el color
-   tiene significado:
-     --accion  lima   → botones y lo que se toca
-     --barato  verde  → precio más bajo
-     --caro    rojo   → más caro que el mínimo
-     --oferta  ámbar  → ofertas
-     --marca   índigo → solo identidad (logo, encabezados)
-   Los nombres viejos (--accent-gold, --accent-emerald…)
-   se mantienen como alias para no romper componentes.
+   PALETA DE FERNANDO (prueba, dic 2026)
+   Claro:  fondo verde salvia #9CAF88, tarjetas blanco crema #F7F5EF,
+           botones principales rojo #E8412C
+   Oscuro: fondo gris oscuro #2B2D31, texto gris claro #D9DADC,
+           botones principales amarillo #FFC93C
+   Significados (se distinguen del color de los botones):
+     --accion  botones y lo que se toca
+     --barato  verde   → precio más bajo
+     --caro    frambuesa (claro) / coral (oscuro), siempre con flecha ↑ y
+               en etiqueta con borde (no relleno como los botones)
+     --oferta  violeta → ofertas (no compite con rojo ni amarillo)
+     --marca   índigo  → solo identidad
+   Los nombres viejos (--accent-gold, --brand-lime…) quedan como alias.
 ══════════════════════════════════════════ */
 
 /* ── TEMA OSCURO (base / default) ── */
 :root,
 [data-tema="dark"] {
   /* Superficies */
-  --bg-deep:        #0D0E12;
-  --bg-card:        #181A20;
-  --bg-card-hover:  #1F2229;
-  --bg-input:       #181A20;
-  --bg-overlay:     rgba(8, 9, 12, 0.72);
-  --surface-2:      #20232B;
+  --bg-deep:        #2B2D31;
+  --bg-card:        #35373C;
+  --bg-card-hover:  #3C3E44;
+  --bg-input:       #35373C;
+  --bg-overlay:     rgba(30, 31, 34, 0.82);
+  --surface-2:      #404248;
 
   /* Bordes */
-  --border-subtle:  rgba(255, 255, 255, 0.08);
-  --border-glow:    rgba(189, 232, 74, 0.28);
-  --border-focus:   rgba(189, 232, 74, 0.5);
+  --border-subtle:  rgba(217, 218, 220, 0.12);
+  --border-glow:    rgba(255, 201, 60, 0.35);
+  --border-focus:   rgba(255, 201, 60, 0.6);
 
   /* Textos */
-  --text-primary:   #F2F1EE;
-  --text-secondary: #A2A5AE;
-  --text-muted:     #6E717B;
-  --text-inverse:   #0D0E12;
+  --text-primary:   #D9DADC;
+  --text-secondary: #A9ABB0;
+  --text-muted:     #82848A;
+  --text-inverse:   #2B2D31;
 
   /* Colores con significado */
-  --accion:         #BDE84A;   /* relleno de botones */
-  --accion-texto:   #BDE84A;   /* lima usada como texto/ícono */
-  --accion-sobre:   #14170A;   /* texto encima de --accion */
-  --accion-dim:     rgba(189, 232, 74, 0.14);
-  --barato:         #3DD68C;
-  --barato-dim:     rgba(61, 214, 140, 0.14);
-  --caro:           #FF7A7A;
-  --caro-dim:       rgba(255, 122, 122, 0.14);
-  --oferta:         #F5B84A;
-  --oferta-dim:     rgba(245, 184, 74, 0.14);
-  --marca:          #8783E0;
+  --accion:         #FFC93C;   /* relleno de botones */
+  --accion-texto:   #FFC93C;   /* como texto/ícono sobre gris */
+  --accion-sobre:   #1E1F22;   /* texto encima del amarillo (contraste 11:1) */
+  --accion-dim:     rgba(255, 201, 60, 0.14);
+  --barato:         #6BD49A;
+  --barato-dim:     rgba(107, 212, 154, 0.14);
+  --caro:           #FF8A80;
+  --caro-dim:       rgba(255, 138, 128, 0.12);
+  --oferta:         #C4A5FF;
+  --oferta-dim:     rgba(196, 165, 255, 0.15);
+  --marca:          #A9A6F2;
 
   /* Alias de los nombres viejos */
   --accent-gold:     var(--accion-texto);
   --accent-gold-dim: var(--accion-dim);
   --accent-blue:     #7AA7FF;
-  --accent-amber:    var(--oferta);
+  --accent-amber:    #F5B84A;   /* avisos (no es oferta) */
   --accent-emerald:  var(--barato);
   --accent-rose:     var(--caro);
   --accent-violet:   var(--marca);
 
-  /* Marca (logo nov 2026) */
+  /* Marca (logo) — la UI usa --accion */
   --brand-indigo:      #4440B5;
-  --brand-lime:        #BDE84A;
-  --brand-lime-dim:    rgba(189, 232, 74, 0.16);
-  --brand-lime-border: rgba(189, 232, 74, 0.35);
+  --brand-lime:        var(--accion);
+  --brand-lime-dim:    var(--accion-dim);
+  --brand-lime-border: var(--border-glow);
 
-  /* Sombras: en oscuro casi no se ven, el borde hace el trabajo */
-  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.55);
+  /* Sombras */
+  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.18);
+  --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.45);
 
   /* Toggle tema */
-  --toggle-bg:      rgba(255, 255, 255, 0.08);
-  --toggle-icon:    #A2A5AE;
+  --toggle-bg:      rgba(217, 218, 220, 0.08);
+  --toggle-icon:    #A9ABB0;
 
   /* Tipografía de precios (DM Mono, como Bruma) */
   --font-precio: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -92,62 +95,62 @@
 
 /* ── TEMA CLARO ── */
 [data-tema="light"] {
-  /* Superficies */
-  --bg-deep:        #EEF0F4;
-  --bg-card:        #FFFFFF;
-  --bg-card-hover:  #F5F6F9;
-  --bg-input:       #FFFFFF;
-  --bg-overlay:     rgba(255, 255, 255, 0.82);
-  --surface-2:      #F2F3F7;
+  /* Superficies: fondo salvia, tarjetas crema */
+  --bg-deep:        #9CAF88;
+  --bg-card:        #F7F5EF;
+  --bg-card-hover:  #FFFFFF;
+  --bg-input:       #F7F5EF;
+  --bg-overlay:     rgba(247, 245, 239, 0.9);
+  --surface-2:      #ECE9DF;
 
   /* Bordes */
-  --border-subtle:  rgba(20, 22, 30, 0.10);
-  --border-glow:    rgba(79, 117, 8, 0.30);
-  --border-focus:   rgba(79, 117, 8, 0.55);
+  --border-subtle:  rgba(30, 38, 26, 0.14);
+  --border-glow:    rgba(232, 65, 44, 0.35);
+  --border-focus:   rgba(232, 65, 44, 0.6);
 
   /* Textos */
-  --text-primary:   #15161A;
-  --text-secondary: #5B5E68;
-  --text-muted:     #8A8D96;
-  --text-inverse:   #F2F1EE;
+  --text-primary:   #1C2418;
+  --text-secondary: #46503F;
+  --text-muted:     #5F6858;
+  --text-inverse:   #F7F5EF;
 
-  /* Colores con significado (más oscuros para leerse sobre blanco) */
-  --accion:         #BDE84A;
-  --accion-texto:   #4F7508;
-  --accion-sobre:   #14170A;
-  --accion-dim:     rgba(147, 198, 32, 0.16);
-  --barato:         #0E9F5A;
-  --barato-dim:     rgba(14, 159, 90, 0.10);
-  --caro:           #D93A3A;
-  --caro-dim:       rgba(217, 58, 58, 0.09);
-  --oferta:         #B86E00;
-  --oferta-dim:     rgba(232, 150, 20, 0.13);
+  /* Colores con significado */
+  --accion:         #E8412C;   /* relleno de botones */
+  --accion-texto:   #C4321F;   /* un poco más oscuro para leerse como texto */
+  --accion-sobre:   #FFFFFF;   /* texto blanco en negrita sobre el rojo */
+  --accion-dim:     rgba(232, 65, 44, 0.12);
+  --barato:         #2E7D4F;
+  --barato-dim:     rgba(46, 125, 79, 0.12);
+  --caro:           #A3214F;
+  --caro-dim:       rgba(163, 33, 79, 0.08);
+  --oferta:         #6B3FC8;
+  --oferta-dim:     rgba(107, 63, 200, 0.12);
   --marca:          #2B2885;
 
   /* Alias de los nombres viejos */
   --accent-gold:     var(--accion-texto);
   --accent-gold-dim: var(--accion-dim);
   --accent-blue:     #2563EB;
-  --accent-amber:    var(--oferta);
+  --accent-amber:    #8A5A00;   /* avisos (no es oferta) */
   --accent-emerald:  var(--barato);
   --accent-rose:     var(--caro);
   --accent-violet:   var(--marca);
 
-  /* Marca: lima oscuro para que se lea sobre blanco */
+  /* Marca (logo) — la UI usa --accion */
   --brand-indigo:      #2B2885;
-  --brand-lime:        #6E9A12;
-  --brand-lime-dim:    rgba(147, 198, 32, 0.14);
-  --brand-lime-border: rgba(110, 154, 18, 0.35);
+  --brand-lime:        var(--accion);
+  --brand-lime-dim:    var(--accion-dim);
+  --brand-lime-border: var(--border-glow);
 
-  /* Sombras suaves */
-  --shadow-card:    0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
-  --shadow-modal:   0 16px 48px rgba(16, 24, 40, 0.18);
+  /* Sombras */
+  --shadow-card:    0 1px 2px rgba(28, 36, 24, 0.10), 0 6px 16px rgba(28, 36, 24, 0.10);
+  --shadow-modal:   0 16px 48px rgba(28, 36, 24, 0.22);
 
   /* Toggle tema */
-  --toggle-bg:      rgba(0, 0, 0, 0.06);
-  --toggle-icon:    #5B5E68;
+  --toggle-bg:      rgba(28, 36, 24, 0.08);
+  --toggle-icon:    #46503F;
 
-  /* Fondo dinámico — más suave en light mode */
+  /* Fondo dinámico */
   --bg-fondo-opacity: 0.4;
 }
 
