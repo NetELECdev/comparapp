@@ -157,6 +157,67 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
+/* ══════════════════════════════════════════
+   TIPOGRAFÍA DISPLAY (Fraunces, como Bruma)
+   Títulos y nombres de producto. Una palabra clave va en
+   <em> itálica y de color (lima de acción).
+══════════════════════════════════════════ */
+:root { --font-display: 'Fraunces', Georgia, 'Times New Roman', serif; }
+
+.page-title,
+.carousel-title,
+.dash-brand-name,
+.optimizer-title,
+.big-card-label,
+.row-nombre,
+.detalle-nombre,
+.oferta-nombre,
+.paravos-name,
+.lista-nombre,
+.titulo-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+.page-title,
+.carousel-title,
+.dash-brand-name { font-weight: 700; }
+.carousel-title { font-size: 19px !important; }
+
+.page-title em,
+.carousel-title em,
+.dash-brand-name em,
+.optimizer-title em,
+.titulo-display em {
+  font-style: italic;
+  font-weight: 600;
+  color: var(--accion-texto);
+}
+/* Sobre el lima del optimizador la itálica va en el color del texto */
+.optimizer-title em { color: inherit; }
+
+/* ══════════════════════════════════════════
+   ENTRADA ESCALONADA (directiva v-revelar)
+══════════════════════════════════════════ */
+.revelar-oculto {
+  opacity: 0;
+  transform: translateY(18px) scale(0.98);
+}
+.revelar-visible {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.55s var(--ease-entrada),
+    transform 0.65s var(--ease-entrada);
+}
+
+/* Tilt (directiva v-tilt): solo con mouse */
+.tilt-activo {
+  transition: transform 0.25s var(--ease-entrada);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
 /* Precios de cada pantalla (clases propias de cada página) en DM Mono */
 .detalle-precio,
 .detalle-precio-tachado,

@@ -42,10 +42,10 @@
 
           <div class="detalle-precio-wrap">
             <template v-if="ofertaDetalle">
-              <span class="detalle-precio detalle-precio--oferta">${{ formatPrice(ofertaDetalle.precio_oferta) }}</span>
+              <NumeroOdometro class="detalle-precio detalle-precio--oferta" signo="$" :valor="ofertaDetalle.precio_oferta" />
               <span class="detalle-precio-tachado">${{ formatPrice(producto.precio_prod) }}</span>
             </template>
-            <span v-else class="detalle-precio">${{ formatPrice(producto.precio_prod) }}</span>
+            <NumeroOdometro v-else class="detalle-precio" signo="$" :valor="producto.precio_prod" />
             <span class="detalle-unidad">{{ producto.cantidad_prod }} {{ producto.unidad_prod }}</span>
             <!-- Badge variacion 30d -->
             <span
@@ -926,7 +926,7 @@ onMounted(async () => {
   border-radius: 999px; color: var(--accent-gold);
   font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
 }
-.detalle-nombre { font-size: 1.35rem; font-weight: 700; margin: 0.25rem 0 0; line-height: 1.2; letter-spacing: -0.01em; }
+.detalle-nombre { font-size: 1.6rem; font-weight: 700; margin: 0.25rem 0 0; line-height: 1.2; letter-spacing: -0.01em; }
 .detalle-marca { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
 .detalle-precio-wrap { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 0.5rem; flex-wrap: wrap; }
 .detalle-precio { color: var(--text-primary); font-size: 2rem; font-weight: 500; letter-spacing: -0.02em; }

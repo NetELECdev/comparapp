@@ -5,6 +5,7 @@
       'mejor-precio': esMejor,
       'peor-precio': esCaro
     }"
+    :style="{ '--cat': colorDe(product.cate_prod) }"
     @click="$emit('click')"
   >
     <div class="row-img">
@@ -12,7 +13,7 @@
     </div>
 
     <div class="row-info">
-      <span v-if="product.cate_prod" class="row-categoria">{{ product.cate_prod }}</span>
+      <span v-if="product.cate_prod" class="row-categoria"><i class="row-cat-punto" aria-hidden="true" />{{ product.cate_prod }}</span>
       <h3 class="row-nombre">{{ product.nombre_prod }}</h3>
       <p class="row-marca">{{ product.marca_prod }} · {{ product.comercio_prod }}</p>
 
@@ -88,6 +89,10 @@ const { ofertaDe, pctOferta, finOferta, cargarOfertas } = useOfertas()
 onMounted(() => { cargarOfertas() })
 const oferta = computed(() => ofertaDe(props.product))
 
+// Color de la categoría para el acento de la tarjeta
+const { colorDe, cargarCategorias } = useCategorias()
+onMounted(() => { cargarCategorias() })
+
 // Estado de comparación (para el color de borde y las etiquetas)
 const totalComercios = computed<number>(() =>
   props.comparacion?.totalCompetidores ?? props.product.total_competidores ?? 0
@@ -129,6 +134,8 @@ function onImageError(e: Event) {
 <style scoped>
 /* Opción A "Góndola de noche": una sola superficie neutra; el color tiene significado */
 .product-row {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -152,6 +159,33 @@ function onImageError(e: Event) {
 .product-row:active {
   transform: scale(0.985);
   transition-duration: 0.25s, 0.25s, 0.08s;
+}
+
+/* Acento de la categoría: franja a la izquierda y un brillo suave */
+.product-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 10px; bottom: 10px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--cat);
+}
+.product-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 0% 50%, color-mix(in srgb, var(--cat) 12%, transparent), transparent 55%);
+}
+.product-row > * { position: relative; z-index: 1; }
+
+.row-cat-punto {
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--cat);
+  margin-right: 5px;
+  vertical-align: 1px;
 }
 
 /* Borde de color solo cuando significa algo */
@@ -183,14 +217,14 @@ function onImageError(e: Event) {
 
 .row-categoria {
   font-size: 0.65rem;
-  color: var(--text-muted);
+  color: color-mix(in srgb, var(--cat) 70%, var(--text-secondary));
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .row-nombre {
-  font-size: 0.92rem;
+  font-size: 1.02rem;
   font-weight: 650;
   color: var(--text-primary);
   margin: 0;

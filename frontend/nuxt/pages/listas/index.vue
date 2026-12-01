@@ -13,7 +13,7 @@
             </svg>
           </button>
           <div>
-            <h1 class="page-title">Mis listas</h1>
+            <h1 class="page-title">Mis <em>listas</em></h1>
             <p class="page-subtitle">{{ listas.length }} lista{{ listas.length !== 1 ? 's' : '' }}</p>
           </div>
         </div>

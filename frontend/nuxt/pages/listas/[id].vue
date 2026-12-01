@@ -339,7 +339,7 @@
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg>
                       {{ labelDistancia(com.distancia_km) }}
                     </span>
-                    <span class="opt-total">${{ formatPrecio(com.total) }}</span>
+                    <NumeroOdometro class="opt-total" signo="$" :valor="com.total" />
                     <span class="opt-cobertura">{{ com.items_encontrados }}/{{ optimizacion.items_count }} productos</span>
                   </div>
                 </div>

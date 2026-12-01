@@ -12,7 +12,7 @@
             </svg>
           </button>
           <div>
-            <h1 class="page-title">🔥 Ofertas</h1>
+            <h1 class="page-title">🔥 <em>Ofertas</em></h1>
             <p class="page-subtitle">{{ ofertas.length }} ofertas vigentes</p>
           </div>
         </div>
@@ -41,6 +41,8 @@
         <div 
           v-for="(oferta, index) in ofertasFiltradas" 
           :key="oferta.id_prod"
+          v-revelar="index"
+          v-tilt="5"
           class="oferta-card"
           :class="'stagger-' + Math.min(index + 3, 8)"
         >

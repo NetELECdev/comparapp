@@ -193,6 +193,7 @@
             <ProductRow
               v-for="producto in grupo"
               :key="producto.id_prod"
+              v-revelar
               :product="producto"
               :comparacion="grupo.length > 1 ? {
                 esMasBarato: producto.es_mas_barato,
@@ -212,6 +213,7 @@
         <ProductRow
           v-for="(producto, index) in productosOrdenados"
           :key="producto.id_prod"
+          v-revelar="index"
           :product="producto"
           :class="'stagger-' + Math.min(index + 4, 8)"
           @compare="agregarAComparacion"

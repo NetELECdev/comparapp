@@ -12,7 +12,7 @@
           <img class="dash-brand-logo dash-brand-logo--oscuro" src="/images/logo-comparapp-oscuro.svg" alt="" width="36" height="36" />
         </NuxtLink>
         <div class="dash-brand-info">
-          <h1 class="dash-brand-name">Compar<span class="dash-brand-name-app">App</span></h1>
+          <h1 class="dash-brand-name">Compar<em class="dash-brand-name-app">App</em></h1>
           <button class="dash-location-btn" @click="solicitarUbicacion" aria-label="Tu ubicación">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/>
@@ -67,7 +67,7 @@
             </svg>
           </div>
           <div class="optimizer-text">
-            <span class="optimizer-title">Tu lista, al mejor precio total</span>
+            <span class="optimizer-title">Tu lista, al mejor precio <em>total</em></span>
             <span class="optimizer-sub">Armá tu lista de compras y te decimos en qué comercio te sale todo más barato.</span>
           </div>
           <svg class="optimizer-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -90,6 +90,31 @@
             @focus="irABusqueda"
           />
         </form>
+      </section>
+
+      <!-- Marquesina de ofertas vigentes (idea de Bruma). Se detiene al tocarla. -->
+      <section
+        v-if="ofertasMarquesina.length"
+        class="marquesina"
+        aria-label="Ofertas vigentes"
+      >
+        <div class="marquesina-pista">
+          <template v-for="copia in 2" :key="copia">
+            <button
+              v-for="o in ofertasMarquesina"
+              :key="`${copia}-${o.id}`"
+              class="marquesina-item"
+              :tabindex="copia === 2 ? -1 : 0"
+              :aria-hidden="copia === 2 ? 'true' : undefined"
+              @click="irAItemParaVos(o)"
+            >
+              <span class="marquesina-pct">-{{ o.descuento_pct }}%</span>
+              <span class="marquesina-nombre">{{ o.nombre }}</span>
+              <span class="marquesina-precio">${{ Number(o.precio).toLocaleString('es-AR') }}</span>
+              <span class="marquesina-sep" aria-hidden="true">✦</span>
+            </button>
+          </template>
+        </div>
       </section>
 
       <!-- Banner de alertas activas -->
@@ -120,7 +145,7 @@
 
       <!-- 2 cards grandes: Comparador y Productos -->
       <section class="big-cards" aria-label="Accesos principales">
-        <button class="big-card big-card--comparador" @click="navigateTo('/comparaciones')">
+        <button v-tilt class="big-card big-card--comparador" @click="navigateTo('/comparaciones')">
           <div class="big-card-top">
             <span class="big-card-title">Comparador</span>
             <div class="big-card-icon">
@@ -130,7 +155,7 @@
           <span class="big-card-label">Ahorra en cada compra</span>
           <span class="big-card-sub">Consulta precios actualizados y elige la mejor oferta.</span>
         </button>
-        <button class="big-card big-card--productos" @click="navigateTo('/productos')">
+        <button v-tilt class="big-card big-card--productos" @click="navigateTo('/productos')">
           <div class="big-card-top">
             <span class="big-card-title">Productos</span>
             <div class="big-card-icon">
@@ -146,7 +171,7 @@
       <section class="mini-cards" aria-label="Tu actividad">
         <button class="mini-card mini-card--alertas" @click="irConCuenta('/alertas')">
           <div class="mini-card-content">
-            <span class="mini-card-num">{{ alertasActivas.length }}</span>
+            <NumeroOdometro class="mini-card-num" :valor="alertasActivas.length" />
             <span class="mini-card-label">{{ alertasActivas.length === 1 ? 'Alerta activa' : 'Alertas activas' }}</span>
           </div>
           <img
@@ -159,7 +184,7 @@
 
         <button class="mini-card mini-card--favoritos" @click="navigateTo('/favoritos')">
           <div class="mini-card-content">
-            <span class="mini-card-num">{{ favoritos.length }}</span>
+            <NumeroOdometro class="mini-card-num" :valor="favoritos.length" />
             <span class="mini-card-label">{{ favoritos.length === 1 ? 'Favorito' : 'Favoritos' }}</span>
           </div>
           <img
@@ -172,7 +197,7 @@
 
         <button class="mini-card mini-card--historial" @click="navigateTo('/comparaciones/historial')">
           <div class="mini-card-content">
-            <span class="mini-card-num">{{ comparacionesGuardadas.length }}</span>
+            <NumeroOdometro class="mini-card-num" :valor="comparacionesGuardadas.length" />
             <span class="mini-card-label">{{ comparacionesGuardadas.length === 1 ? 'Comparación' : 'Comparaciones' }}</span>
           </div>
           <img
@@ -192,10 +217,11 @@
         </div>
         <div v-else ref="catCarouselRef" class="cat-carousel">
           <button
-            v-for="cat in categorias"
+            v-for="(cat, i) in categorias"
             :key="cat.id_cate"
+            v-revelar="i"
             class="cat-card"
-            :style="{ background: cat.color + '1a', borderColor: cat.color + '50' }"
+            :style="{ '--cat': cat.color || 'var(--text-muted)' }"
             @click="navigateTo(`/productos?categoria=${encodeURIComponent(cat.nombre_cate)}`)"
           >
             <div class="cat-card-icon-wrap">
@@ -213,7 +239,7 @@
 
       <!-- Carrusel de comercios -->
       <section class="com-carousel-section" aria-label="Comercios">
-        <h2 class="carousel-title">Comercios</h2>
+        <h2 class="carousel-title">Comercios <em>del barrio</em></h2>
         <div v-if="loadingComercios" class="com-carousel">
           <div class="com-item-skeleton" v-for="n in 5" :key="n" aria-hidden="true" />
         </div>
@@ -242,6 +268,7 @@
         <button
           v-for="(item, index) in menuItems"
           :key="item.title"
+          v-revelar="index"
           class="menu-pin"
           :class="`stagger-${index}`"
           @click="item.action()"
@@ -262,7 +289,7 @@
 
       <!-- Para vos: ofertas activas + productos destacados + tus búsquedas recientes, mezclados -->
       <section class="paravos-section" aria-label="Para vos">
-        <h2 class="carousel-title">Para vos</h2>
+        <h2 class="carousel-title">Para <em>vos</em></h2>
 
         <div v-if="loadingParaVos" class="paravos-carousel">
           <div class="paravos-card-skeleton" v-for="n in 5" :key="n" aria-hidden="true" />
@@ -277,8 +304,10 @@
 
         <div v-else ref="paraVosCarouselRef" class="paravos-carousel">
           <button
-            v-for="item in paraVosItems"
+            v-for="(item, i) in paraVosItems"
             :key="`${item.tipo}-${item.id}`"
+            v-revelar="i"
+            v-tilt="8"
             class="paravos-card"
             :class="`paravos-card--${item.tipo}`"
             @click="irAItemParaVos(item)"
@@ -326,7 +355,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRuntimeConfig, navigateTo } from '#app'
 
 useTema()
@@ -348,6 +377,10 @@ interface ParaVosItem {
 const config = useRuntimeConfig()
 const user = ref<any>(null)
 const paraVosItems = ref<ParaVosItem[]>([])
+// Ofertas para la marquesina (las mismas de "Para vos")
+const ofertasMarquesina = computed(() =>
+  paraVosItems.value.filter(i => i.tipo === 'oferta' && i.descuento_pct)
+)
 const loadingParaVos = ref(true)
 
 // Mensajes de bienvenida rotativos
@@ -1521,11 +1554,98 @@ onMounted(async () => {
   opacity: 1;
 }
 
-/* Categorías: superficie neutra (pisa el :style inline de color) */
+/* Categorías: superficie neutra con el color propio de cada categoría
+   (franja abajo y halo detrás del ícono) */
 .cat-card {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-subtle) !important;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
+}
+.cat-card::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: var(--cat);
+}
+.cat-card-icon-wrap {
+  border-radius: 14px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--cat) 30%, transparent), transparent 70%);
+}
+.cat-card:hover { border-color: color-mix(in srgb, var(--cat) 45%, transparent); }
+
+/* Comparador / Productos: halo de color en la esquina */
+.big-card { position: relative; overflow: hidden; }
+.big-card::before {
+  content: '';
+  position: absolute;
+  top: -40%; right: -30%;
+  width: 90%; height: 90%;
+  pointer-events: none;
+  border-radius: 50%;
+  filter: blur(10px);
+}
+.big-card--comparador::before { background: radial-gradient(circle, color-mix(in srgb, var(--marca) 30%, transparent), transparent 65%); }
+.big-card--productos::before  { background: radial-gradient(circle, color-mix(in srgb, var(--accion) 26%, transparent), transparent 65%); }
+.big-card > * { position: relative; }
+
+/* ── Marquesina de ofertas ── */
+.marquesina {
+  margin: -10px -16px 0;
+  padding: 10px 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--oferta) 7%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquesina-pista {
+  display: flex;
+  width: max-content;
+  animation: marquesina-correr 28s linear infinite;
+}
+.marquesina:hover .marquesina-pista,
+.marquesina:focus-within .marquesina-pista,
+.marquesina:active .marquesina-pista { animation-play-state: paused; }
+@keyframes marquesina-correr {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.marquesina-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 4px 0 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.marquesina-pct {
+  font-family: var(--font-precio);
+  font-size: 12px;
+  color: var(--oferta);
+  font-weight: 500;
+}
+.marquesina-nombre {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 15px;
+  font-weight: 600;
+}
+.marquesina-precio {
+  font-family: var(--font-precio);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.marquesina-sep { color: var(--accion-texto); font-size: 11px; margin-left: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .marquesina-pista { animation: none; }
+  .marquesina { overflow-x: auto; }
 }
 
 /* Comercios */
