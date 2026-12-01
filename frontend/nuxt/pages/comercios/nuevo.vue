@@ -313,23 +313,15 @@ async function guardar() {
 
 <style scoped>
 .nuevo-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255,255,255,0.03);
-  --border-subtle: rgba(255,255,255,0.08);
-  --border-glow: rgba(232,196,160,0.25);
-  --text-primary: #f5f0eb;
-  --text-secondary: rgba(245,240,235,0.6);
-  --text-muted: rgba(245,240,235,0.35);
-  --accent-gold: #e8c4a0;
-  --accent-error: #fb7185;
-  --accent-success: #34d399;
+  --accent-error: var(--caro);
+  --accent-success: var(--barato);
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
 
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -337,8 +329,7 @@ async function guardar() {
 
 .bg-gradient {
   position: fixed; inset: 0;
-  background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232,196,160,0.08), transparent),
-              linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 .bg-noise {
@@ -368,7 +359,7 @@ async function guardar() {
 }
 .back-btn {
   width:40px; height:40px; border-radius:50%; flex-shrink:0;
-  background:rgba(255,255,255,0.04); border:1px solid var(--border-subtle);
+  background:var(--surface-2); border:1px solid var(--border-subtle);
   color:var(--text-secondary); display:flex; align-items:center; justify-content:center;
   cursor:pointer; transition:all 0.25s;
 }
@@ -378,7 +369,7 @@ async function guardar() {
 
 /* ─── FORM CARD ─── */
 .form-card {
-  background: rgba(255,255,255,0.03);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
@@ -398,7 +389,7 @@ async function guardar() {
 
 .field-input, .field-select {
   padding: 0.75rem 1rem;
-  background: rgba(255,255,255,0.05);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -408,9 +399,9 @@ async function guardar() {
 }
 .field-input:focus, .field-select:focus {
   border-color: var(--border-glow);
-  background: rgba(255,255,255,0.07);
+  background: var(--surface-2);
 }
-.field-input.error, .field-select.error { border-color: rgba(251,113,133,0.5); }
+.field-input.error, .field-select.error { border-color: color-mix(in srgb, var(--caro) 50%, transparent); }
 .field-input::placeholder { color: var(--text-muted); }
 
 .field-error { color: var(--accent-error); font-size: 0.78rem; }
@@ -439,7 +430,7 @@ async function guardar() {
   width: 52px; height: 52px; border-radius: var(--radius-sm);
   object-fit: cover;
   border: 1px solid var(--border-subtle);
-  background: rgba(255,255,255,0.06);
+  background: var(--surface-2);
 }
 .logo-preview-error { color: var(--accent-error); font-size: 0.78rem; }
 
@@ -452,12 +443,12 @@ async function guardar() {
 .toggle-desc { color: var(--text-muted); font-size: 0.78rem; }
 .toggle-switch {
   width: 44px; height: 24px; border-radius: 999px;
-  background: rgba(255,255,255,0.1); border: 1px solid var(--border-subtle);
+  background: var(--surface-2); border: 1px solid var(--border-subtle);
   position: relative; flex-shrink: 0; transition: all 0.3s ease; cursor: pointer;
 }
 .toggle-switch.on {
-  background: rgba(232,196,160,0.25);
-  border-color: rgba(232,196,160,0.4);
+  background: color-mix(in srgb, var(--accion-texto) 25%, transparent);
+  border-color: color-mix(in srgb, var(--accion-texto) 40%, transparent);
 }
 .toggle-thumb {
   position: absolute; top: 2px; left: 2px;
@@ -477,13 +468,13 @@ async function guardar() {
   font-size: 0.875rem; font-weight: 500;
 }
 .alert-error {
-  background: rgba(251,113,133,0.1);
-  border: 1px solid rgba(251,113,133,0.25);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--caro) 25%, transparent);
+  color: var(--caro);
 }
 .alert-success {
-  background: rgba(52,211,153,0.1);
-  border: 1px solid rgba(52,211,153,0.25);
+  background: color-mix(in srgb, var(--barato) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--barato) 25%, transparent);
   color: var(--accent-success);
 }
 
@@ -493,28 +484,28 @@ async function guardar() {
 }
 .btn-cancel {
   flex: 1; padding: 0.875rem;
-  background: rgba(255,255,255,0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-secondary); font-size: 0.9rem; font-weight: 500;
   cursor: pointer; transition: all 0.25s;
 }
 .btn-cancel:hover:not(:disabled) {
-  background: rgba(255,255,255,0.08);
+  background: var(--surface-2);
   color: var(--text-primary);
 }
 .btn-submit {
   flex: 2; padding: 0.875rem;
   display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-  background: linear-gradient(135deg, rgba(232,196,160,0.2), rgba(232,196,160,0.1));
-  border: 1px solid rgba(232,196,160,0.35);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 20%, transparent), color-mix(in srgb, var(--accion-texto) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 35%, transparent);
   border-radius: var(--radius-md);
   color: var(--accent-gold); font-size: 0.9rem; font-weight: 600;
   cursor: pointer; transition: all 0.25s;
 }
 .btn-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(232,196,160,0.3), rgba(232,196,160,0.15));
-  border-color: rgba(232,196,160,0.5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 30%, transparent), color-mix(in srgb, var(--accion-texto) 15%, transparent));
+  border-color: color-mix(in srgb, var(--accion-texto) 50%, transparent);
   transform: translateY(-1px);
 }
 .btn-submit:disabled, .btn-cancel:disabled {
@@ -522,7 +513,7 @@ async function guardar() {
 }
 .btn-spinner {
   width: 16px; height: 16px;
-  border: 2px solid rgba(232,196,160,0.3);
+  border: 2px solid color-mix(in srgb, var(--accion-texto) 30%, transparent);
   border-top-color: var(--accent-gold);
   border-radius: 50%; animation: spin 0.7s linear infinite;
 }

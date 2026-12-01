@@ -91,16 +91,6 @@ function formatPrice(price) {
 
 <style scoped>
 .favoritos-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255, 255, 255, 0.03);
-  --bg-card-hover: rgba(255, 255, 255, 0.06);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(232, 196, 160, 0.25);
-  --text-primary: #f5f0eb;
-  --text-secondary: rgba(245, 240, 235, 0.6);
-  --text-muted: rgba(245, 240, 235, 0.35);
-  --accent-gold: #e8c4a0;
-  --accent-violet: #a78bfa;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -108,7 +98,7 @@ function formatPrice(price) {
 
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -118,10 +108,7 @@ function formatPrice(price) {
 .bg-gradient {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 196, 160, 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167, 139, 250, 0.05), transparent),
-    linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 40%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 
@@ -183,7 +170,7 @@ function formatPrice(price) {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -195,7 +182,7 @@ function formatPrice(price) {
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
   transform: scale(1.05);
@@ -244,7 +231,7 @@ function formatPrice(price) {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  background: linear-gradient(90deg, transparent, var(--surface-2), transparent);
 }
 
 .favorito-card:hover {
@@ -268,7 +255,7 @@ function formatPrice(price) {
   height: 64px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
   flex-shrink: 0;
 }
 
@@ -290,8 +277,8 @@ function formatPrice(price) {
   display: inline-flex;
   align-self: flex-start;
   padding: 0.15rem 0.5rem;
-  background: rgba(232, 196, 160, 0.1);
-  border: 1px solid rgba(232, 196, 160, 0.2);
+  background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 20%, transparent);
   border-radius: 999px;
   color: var(--accent-gold);
   font-size: 0.7rem;
@@ -340,8 +327,8 @@ function formatPrice(price) {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -351,9 +338,9 @@ function formatPrice(price) {
 }
 
 .fav-remove-btn:hover {
-  background: rgba(251, 113, 133, 0.15);
-  border-color: rgba(251, 113, 133, 0.3);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 15%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 30%, transparent);
+  color: var(--caro);
   transform: scale(1.1);
 }
 
@@ -376,7 +363,7 @@ function formatPrice(price) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fb7185;
+  color: var(--caro);
 }
 
 .empty-state h3 {
@@ -395,7 +382,7 @@ function formatPrice(price) {
 .back-btn-text {
   margin-top: 0.5rem;
   padding: 0.625rem 1.25rem;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
@@ -406,7 +393,7 @@ function formatPrice(price) {
 }
 
 .back-btn-text:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
 }

@@ -945,7 +945,7 @@ onMounted(async () => {
   width: 40px; height: 40px;
   border-radius: 50%;
   background: var(--accion);
-  color: #1a1a1a;
+  color: var(--accion-sobre);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }

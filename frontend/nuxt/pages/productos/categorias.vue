@@ -157,25 +157,16 @@ onMounted(async () => {
 
 <style scoped>
 .categorias-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255, 255, 255, 0.03);
-  --bg-card-hover: rgba(255, 255, 255, 0.06);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(232, 196, 160, 0.25);
-  --text-primary: #f5f0eb;
-  --text-secondary: rgba(245, 240, 235, 0.6);
-  --text-muted: rgba(245, 240, 235, 0.35);
-  --accent-gold: #e8c4a0;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
   --radius-xl: 24px;
-  --shadow-glow: 0 0 20px rgba(232, 196, 160, 0.12);
+  --shadow-glow: 0 0 20px color-mix(in srgb, var(--accion-texto) 12%, transparent);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.2);
 
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -185,10 +176,7 @@ onMounted(async () => {
 .bg-gradient {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 196, 160, 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167, 139, 250, 0.05), transparent),
-    linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 40%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 
@@ -253,7 +241,7 @@ onMounted(async () => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -265,7 +253,7 @@ onMounted(async () => {
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
   transform: scale(1.05);
@@ -305,7 +293,7 @@ onMounted(async () => {
 .loading-spinner {
   width: 32px;
   height: 32px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
+  border: 2px solid var(--border-subtle);
   border-top-color: var(--accent-gold);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -343,7 +331,7 @@ onMounted(async () => {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  background: linear-gradient(90deg, transparent, var(--surface-2), transparent);
 }
 
 .categoria-card:hover {

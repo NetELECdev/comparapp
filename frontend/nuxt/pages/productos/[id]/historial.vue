@@ -186,15 +186,6 @@ function goBack() {
 
 <style scoped>
 .historial-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255,255,255,0.03);
-  --border-subtle: rgba(255,255,255,0.08);
-  --text-primary: #f5f0eb;
-  --text-secondary: rgba(245,240,235,0.6);
-  --text-muted: rgba(245,240,235,0.35);
-  --accent-gold: #e8c4a0;
-  --accent-emerald: #34d399;
-  --accent-rose: #fb7185;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
@@ -209,10 +200,7 @@ function goBack() {
 
 .bg-gradient {
   position: fixed; inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 196, 160, 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167, 139, 250, 0.05), transparent),
-    linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 40%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 
@@ -256,11 +244,11 @@ function goBack() {
 .header-left { display: flex; align-items: center; gap: 0.875rem; }
 .back-btn {
   width: 40px; height: 40px; border-radius: 50%;
-  background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);
+  background: var(--surface-2); border: 1px solid var(--border-subtle);
   color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
   cursor: pointer; transition: all 0.25s; flex-shrink: 0;
 }
-.back-btn:hover { background: rgba(255,255,255,0.08); border-color: rgba(232,196,160,0.25); color: var(--text-primary); transform: scale(1.05); }
+.back-btn:hover { background: rgba(255,255,255,0.08); border-color: color-mix(in srgb, var(--accion-texto) 25%, transparent); color: var(--text-primary); transform: scale(1.05); }
 .page-title { font-size: 1.4rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
 .page-subtitle { color: var(--text-secondary); font-size: 0.85rem; margin: 0.15rem 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 
@@ -271,7 +259,7 @@ function goBack() {
 }
 .loading-spinner {
   width: 32px; height: 32px;
-  border: 2px solid rgba(255,255,255,0.1); border-top-color: var(--accent-gold);
+  border: 2px solid var(--border-subtle); border-top-color: var(--accent-gold);
   border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 
@@ -377,18 +365,18 @@ function goBack() {
 }
 
 .precio-row.precio-actual {
-  background: rgba(232, 196, 160, 0.05);
-  border-color: rgba(232, 196, 160, 0.18);
+  background: color-mix(in srgb, var(--accion-texto) 5%, transparent);
+  border-color: color-mix(in srgb, var(--accion-texto) 18%, transparent);
 }
 
 .precio-row.precio-min {
-  background: rgba(52, 211, 153, 0.04);
-  border-color: rgba(52, 211, 153, 0.12);
+  background: color-mix(in srgb, var(--barato) 4%, transparent);
+  border-color: color-mix(in srgb, var(--barato) 12%, transparent);
 }
 
 .precio-row.precio-max {
-  background: rgba(251, 113, 133, 0.04);
-  border-color: rgba(251, 113, 133, 0.12);
+  background: color-mix(in srgb, var(--caro) 4%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 12%, transparent);
 }
 
 .precio-fecha {
@@ -423,8 +411,8 @@ function goBack() {
 
 .badge-actual {
   padding: 0.2rem 0.5rem;
-  background: rgba(232, 196, 160, 0.12);
-  border: 1px solid rgba(232, 196, 160, 0.25);
+  background: color-mix(in srgb, var(--accion-texto) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 25%, transparent);
   border-radius: 999px;
   color: var(--accent-gold);
   font-size: 0.6rem;
@@ -433,8 +421,8 @@ function goBack() {
 
 .badge-min {
   padding: 0.2rem 0.5rem;
-  background: rgba(52, 211, 153, 0.12);
-  border: 1px solid rgba(52, 211, 153, 0.25);
+  background: color-mix(in srgb, var(--barato) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--barato) 25%, transparent);
   border-radius: 999px;
   color: var(--accent-emerald);
   font-size: 0.6rem;
@@ -443,8 +431,8 @@ function goBack() {
 
 .badge-max {
   padding: 0.2rem 0.5rem;
-  background: rgba(251, 113, 133, 0.12);
-  border: 1px solid rgba(251, 113, 133, 0.25);
+  background: color-mix(in srgb, var(--caro) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--caro) 25%, transparent);
   border-radius: 999px;
   color: var(--accent-rose);
   font-size: 0.6rem;
@@ -478,7 +466,7 @@ function goBack() {
   font-size: 0.85rem; font-weight: 500; cursor: pointer;
   transition: all 0.25s;
 }
-.back-btn-text:hover { background: rgba(255,255,255,0.06); border-color: rgba(232,196,160,0.25); color: var(--text-primary); }
+.back-btn-text:hover { background: rgba(255,255,255,0.06); border-color: color-mix(in srgb, var(--accion-texto) 25%, transparent); color: var(--text-primary); }
 
 @media (max-width: 480px) {
   .page-content { padding: 1rem; }

@@ -239,34 +239,24 @@ onMounted(cargarListas)
 
 <style scoped>
 .listas-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255,255,255,0.03);
-  --bg-card-hover: rgba(255,255,255,0.06);
-  --border-subtle: var(--border-subtle);
-  --border-glow: color-mix(in srgb, var(--accion-texto) 25%, transparent);
-  --text-primary: #f5f0eb;
-  --text-secondary: var(--text-secondary);
-  --text-muted: var(--text-muted);
-  --accent-gold: var(--accion-texto);
   --accent-error: var(--caro);
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .bg-gradient {
   position: fixed; inset: 0;
-  background: radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accion-texto) 8%, transparent), transparent),
-              linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 .bg-noise {
-  position: fixed; inset: 0; opacity: 0.03;
+  position: fixed; inset: 0; opacity: 0;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
   z-index: 1; pointer-events: none;
 }
@@ -354,7 +344,7 @@ onMounted(cargarListas)
   display:flex; align-items:center; justify-content:center; padding:1.5rem;
 }
 .modal-card {
-  background:#141418; border:1px solid color-mix(in srgb, var(--accion-texto) 20%, transparent);
+  background:var(--bg-card); border:1px solid color-mix(in srgb, var(--accion-texto) 20%, transparent);
   border-radius:20px; padding:1.75rem; width:100%; max-width:360px;
   display:flex; flex-direction:column; gap:1rem;
 }

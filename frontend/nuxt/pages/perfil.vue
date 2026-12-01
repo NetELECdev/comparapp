@@ -544,7 +544,7 @@ function showComingSoon() {
 .pw-btn-guardar {
   flex: 1; padding: 0.625rem;
   background: var(--accion); border: none;
-  border-radius: var(--radius-sm); color: #1a1410;
+  border-radius: var(--radius-sm); color: var(--accion-sobre);
   font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
 }
 .pw-btn-guardar:hover { filter: brightness(1.08); }

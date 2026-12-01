@@ -234,28 +234,17 @@ const recargarHistorial = (h: HistorialItem) => {
 
 <style scoped>
 .comparaciones-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255, 255, 255, 0.03);
-  --bg-card-hover: rgba(255, 255, 255, 0.06);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(232, 196, 160, 0.25);
-  --text-primary: #f5f0eb;
-  --text-secondary: rgba(245, 240, 235, 0.6);
-  --text-muted: rgba(245, 240, 235, 0.35);
-  --accent-gold: #e8c4a0;
-  --accent-violet: #a78bfa;
   --accent-green: #4ade80;
-  --accent-rose: #fb7185;
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
   --radius-xl: 24px;
-  --shadow-glow: 0 0 20px rgba(232, 196, 160, 0.12);
+  --shadow-glow: 0 0 20px color-mix(in srgb, var(--accion-texto) 12%, transparent);
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.2);
 
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -265,10 +254,7 @@ const recargarHistorial = (h: HistorialItem) => {
 .bg-gradient {
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232, 196, 160, 0.08), transparent),
-    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(167, 139, 250, 0.05), transparent),
-    linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 40%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 
@@ -327,7 +313,7 @@ const recargarHistorial = (h: HistorialItem) => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   display: flex;
@@ -339,7 +325,7 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .back-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-2);
   border-color: var(--border-glow);
   color: var(--text-primary);
   transform: scale(1.05);
@@ -436,7 +422,7 @@ const recargarHistorial = (h: HistorialItem) => {
 
 .comparacion-item:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(167, 139, 250, 0.15);
+  border-color: color-mix(in srgb, var(--accion-texto) 15%, transparent);
 }
 
 .item-img {
@@ -444,7 +430,7 @@ const recargarHistorial = (h: HistorialItem) => {
   height: 48px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-2);
   flex-shrink: 0;
 }
 
@@ -514,7 +500,7 @@ const recargarHistorial = (h: HistorialItem) => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   color: var(--text-muted);
   display: flex;
@@ -526,9 +512,9 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .item-remove:hover {
-  background: rgba(251, 113, 133, 0.1);
-  border-color: rgba(251, 113, 133, 0.3);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 10%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 30%, transparent);
+  color: var(--caro);
 }
 
 /* ─── ACCIONES ─── */
@@ -545,8 +531,8 @@ const recargarHistorial = (h: HistorialItem) => {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.875rem;
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(167, 139, 250, 0.1));
-  border: 1px solid rgba(167, 139, 250, 0.3);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 20%, transparent), color-mix(in srgb, var(--accion-texto) 10%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 30%, transparent);
   border-radius: var(--radius-md);
   color: #c4b5fd;
   font-size: 0.9rem;
@@ -556,8 +542,8 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .btn-guardar:hover {
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.3), rgba(167, 139, 250, 0.15));
-  border-color: rgba(167, 139, 250, 0.5);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 30%, transparent), color-mix(in srgb, var(--accion-texto) 15%, transparent));
+  border-color: color-mix(in srgb, var(--accion-texto) 50%, transparent);
   color: #ddd6fe;
   transform: translateY(-2px);
 }
@@ -568,7 +554,7 @@ const recargarHistorial = (h: HistorialItem) => {
   justify-content: center;
   gap: 0.5rem;
   padding: 0.875rem 1.25rem;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
@@ -579,9 +565,9 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .btn-limpiar:hover {
-  background: rgba(251, 113, 133, 0.08);
-  border-color: rgba(251, 113, 133, 0.2);
-  color: #fb7185;
+  background: color-mix(in srgb, var(--caro) 8%, transparent);
+  border-color: color-mix(in srgb, var(--caro) 20%, transparent);
+  color: var(--caro);
 }
 
 /* ─── EMPTY ─── */
@@ -624,8 +610,8 @@ const recargarHistorial = (h: HistorialItem) => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
-  background: linear-gradient(135deg, rgba(232, 196, 160, 0.15), rgba(232, 196, 160, 0.08));
-  border: 1px solid rgba(232, 196, 160, 0.25);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 15%, transparent), color-mix(in srgb, var(--accion-texto) 8%, transparent));
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 25%, transparent);
   border-radius: var(--radius-md);
   color: var(--accent-gold);
   font-size: 0.9rem;
@@ -636,8 +622,8 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .empty-btn:hover {
-  background: linear-gradient(135deg, rgba(232, 196, 160, 0.25), rgba(232, 196, 160, 0.12));
-  border-color: rgba(232, 196, 160, 0.4);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accion-texto) 25%, transparent), color-mix(in srgb, var(--accion-texto) 12%, transparent));
+  border-color: color-mix(in srgb, var(--accion-texto) 40%, transparent);
   transform: translateY(-2px);
 }
 
@@ -666,7 +652,7 @@ const recargarHistorial = (h: HistorialItem) => {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -674,8 +660,8 @@ const recargarHistorial = (h: HistorialItem) => {
 }
 
 .historial-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(167, 139, 250, 0.15);
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--accion-texto) 15%, transparent);
 }
 
 .historial-info {

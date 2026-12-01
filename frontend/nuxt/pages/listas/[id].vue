@@ -802,15 +802,6 @@ onMounted(async () => {
 
 <style scoped>
 .lista-page {
-  --bg-deep: #0a0a0f;
-  --bg-card: rgba(255,255,255,0.03);
-  --bg-card-hover: rgba(255,255,255,0.06);
-  --border-subtle: var(--border-subtle);
-  --border-glow: color-mix(in srgb, var(--accion-texto) 25%, transparent);
-  --text-primary: #f5f0eb;
-  --text-secondary: var(--text-secondary);
-  --text-muted: var(--text-muted);
-  --accent-gold: var(--accion-texto);
   --accent-error: var(--caro);
   --accent-success: var(--barato);
   --radius-sm: 12px;
@@ -818,19 +809,18 @@ onMounted(async () => {
   --radius-lg: 20px;
   position: relative;
   min-height: 100vh;
-  background: var(--bg-deep);
+  background: transparent;
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .bg-gradient {
   position: fixed; inset: 0;
-  background: radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accion-texto) 8%, transparent), transparent),
-              linear-gradient(180deg, #0f0d0a 0%, #0a0a0f 100%);
+  background: transparent;
   z-index: 0;
 }
 .bg-noise {
-  position: fixed; inset: 0; opacity: 0.03;
+  position: fixed; inset: 0; opacity: 0;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
   z-index: 1; pointer-events: none;
 }
@@ -1009,14 +999,14 @@ onMounted(async () => {
 .btn-agregar {
   display:flex; align-items:center; justify-content:center; gap:0.5rem;
   padding:0.875rem 1rem;
-  background:#F5F0E8; color:#1a1410;
+  background:var(--accion); color:var(--accion-sobre);
   border:none; border-radius:var(--radius-md);
   font-size:0.9rem; font-weight:700;
   cursor:pointer; transition:all 0.25s;
   position:sticky; bottom:1rem;
-  box-shadow:0 4px 20px rgba(245,240,232,0.2);
+  box-shadow:var(--shadow-card);
 }
-.btn-agregar:hover { transform:translateY(-2px); box-shadow:0 6px 24px rgba(245,240,232,0.3); filter:brightness(0.96); }
+.btn-agregar:hover { transform:translateY(-2px); box-shadow:var(--shadow-modal); filter:brightness(0.96); }
 .btn-agregar:active { transform:translateY(0); }
 
 /* MODALS */
@@ -1033,7 +1023,7 @@ onMounted(async () => {
 @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
 
 .modal-card {
-  background:#12121a; border:1px solid var(--border-subtle);
+  background:var(--bg-card); border:1px solid var(--border-subtle);
   border-radius:var(--radius-lg) var(--radius-lg) 0 0;
   width:100%; max-width:560px; max-height:85vh;
   display:flex; flex-direction:column; animation:slideUp 0.3s ease;
@@ -1156,7 +1146,7 @@ onMounted(async () => {
 .btn-gold {
   display:flex; align-items:center; gap:0.5rem;
   padding:0.625rem 1.5rem; background: var(--accion); border:none;
-  border-radius:var(--radius-sm); color:#1a1a1a; font-size:0.85rem; font-weight:700;
+  border-radius:var(--radius-sm); color:var(--accion-sobre); font-size:0.85rem; font-weight:700;
   cursor:pointer; transition:all 0.2s;
 }
 .btn-gold:hover { filter:brightness(1.1); }
