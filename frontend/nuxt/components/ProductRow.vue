@@ -8,7 +8,7 @@
     @click="$emit('click')"
   >
     <div class="row-img">
-      <img :src="product.imagen_prod || '/images/avatar_default.png'" :alt="product.nombre_prod" @error="onImageError" />
+      <img ref="imgRef" :src="product.imagen_prod || '/images/avatar_default.png'" :alt="product.nombre_prod" @error="onImageError" />
     </div>
 
     <div class="row-info">
@@ -73,7 +73,7 @@
     </div>
 
     <div class="row-actions">
-      <button class="compare-btn" @click.stop="$emit('compare', { ...product, cantidad: 1 })" title="Agregar a lista">
+      <button class="compare-btn" @click.stop="agregar" title="Agregar para comparar" aria-label="Agregar para comparar">
         <img src="https://fbsugjqjbltvvyywfsal.supabase.co/storage/v1/object/public/product-images/carrito.jpg" alt="carrito" width="20" height="20" style="border-radius:4px;object-fit:cover;" />
       </button>
       <svg class="row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -91,19 +91,29 @@ interface ComparacionData {
   totalCompetidores: number
 }
 
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   product: any
   comparacion?: ComparacionData
 }>()
 
+// Foto que vuela al boton "Comparar" del menu inferior
+const imgRef = ref<HTMLImageElement | null>(null)
+const { volar } = useVueloComparar()
+function agregar() {
+  // El padre guarda en localStorage de forma sincronica al recibir el evento,
+  // asi que cuando termina el vuelo el contador ya lee el valor nuevo.
+  emit('compare', { ...props.product, cantidad: 1 })
+  volar(imgRef.value)
+}
+
 // Oferta vigente del producto (se cargan una vez y se comparten)
 const { ofertaDe, pctOferta, finOferta, cargarOfertas } = useOfertas()
 onMounted(() => { cargarOfertas() })
 const oferta = computed(() => ofertaDe(props.product))
 
-defineEmits(['compare', 'click'])
+const emit = defineEmits(['compare', 'click'])
 
 function formatPrice(price: string | number): string {
   if (price === null || price === undefined) return '0'

@@ -27,6 +27,7 @@
         <!-- Imagen -->
         <div class="detalle-img">
           <img
+            ref="imgDetalleRef"
             :src="producto.imagen_prod || '/images/avatar_default.png'"
             :alt="producto.nombre_prod"
             @error="onImageError"
@@ -763,6 +764,10 @@ async function irADetalle(id: string) {
   await navigateTo(`/productos/${id}`)
 }
 
+// Foto que vuela al boton "Comparar" del menu inferior
+const imgDetalleRef = ref<HTMLImageElement | null>(null)
+const { volar } = useVueloComparar()
+
 function agregarAComparacion() {
   if (!producto.value) return
   const item = { ...producto.value, cantidad: cantidad.value }
@@ -773,6 +778,7 @@ function agregarAComparacion() {
   if (existente) existente.cantidad = item.cantidad
   else comparacion.push(item)
   localStorage.setItem('comparapp_comparacion', JSON.stringify(comparacion))
+  volar(imgDetalleRef.value)
   wasAdded.value = true
   setTimeout(() => { wasAdded.value = false; cantidad.value = 1 }, 2000)
 }

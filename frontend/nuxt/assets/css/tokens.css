@@ -180,6 +180,23 @@ html.tema-transicion *::after {
 }
 
 /* ══════════════════════════════════════════
+   FOTO QUE VUELA AL BOTÓN "COMPARAR"
+   (la crea useVueloComparar)
+══════════════════════════════════════════ */
+.vuelo-comparar {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 12px;
+  background-color: var(--bg-card-hover);
+  background-size: cover;
+  background-position: center;
+  border: 2px solid var(--brand-lime-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  will-change: transform, opacity;
+}
+
+/* ══════════════════════════════════════════
    REDUCIR MOVIMIENTO (preferencia del sistema)
    Va al final y con !important para ganarle a
    cualquier animación de componente.

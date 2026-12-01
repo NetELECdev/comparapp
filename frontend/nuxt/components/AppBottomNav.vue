@@ -37,10 +37,18 @@
     <button
       class="bnav-btn bnav-btn--center"
       :class="{ 'bnav-btn--center--active': isActive('/comparaciones') }"
+      data-destino-vuelo
       @click="navigateTo('/comparaciones')"
-      aria-label="Comparar"
+      :aria-label="cantidadComparar > 0 ? `Comparar, ${cantidadComparar} productos` : 'Comparar'"
       :aria-current="isActive('/comparaciones') ? 'page' : undefined"
     >
+      <!-- Contador: la key cambia en cada llegada para que rebote -->
+      <span
+        v-if="cantidadComparar > 0"
+        :key="pulso"
+        class="bnav-contador"
+        aria-hidden="true"
+      >{{ cantidadComparar > 99 ? '99+' : cantidadComparar }}</span>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
         <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
@@ -90,6 +98,20 @@ const route = useRoute()
 const isActive = (path: string) => {
   return route.path === path || route.path.startsWith(path + '/')
 }
+
+// Contador de productos para comparar (se guarda en localStorage)
+const { cantidadComparar, pulso, refrescarCantidad } = useVueloComparar()
+// Otras paginas (comparaciones, historial) cambian la lista sin avisar:
+// releemos al navegar y cuando cambia en otra pestaña.
+watch(() => route.path, refrescarCantidad)
+function onStorage(e: StorageEvent) {
+  if (e.key === 'comparapp_comparacion') refrescarCantidad()
+}
+onMounted(() => {
+  refrescarCantidad()
+  window.addEventListener('storage', onStorage)
+})
+onBeforeUnmount(() => window.removeEventListener('storage', onStorage))
 </script>
 
 <style scoped>
@@ -130,6 +152,33 @@ const isActive = (path: string) => {
 .bnav-btn:hover { color: var(--text-secondary); background: var(--bg-card-hover); }
 .bnav-btn:active { transform: scale(0.92); transition-duration: 0.2s, 0.2s, 0.08s; }
 .bnav-btn--active { color: var(--accent-gold); }
+
+/* Contador del botón Comparar */
+.bnav-btn--center { position: relative; }
+.bnav-contador {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--brand-lime);
+  color: #12140a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  animation: bnav-contador-rebote 0.45s var(--ease-rebote);
+}
+[data-tema="light"] .bnav-contador { color: #fff; }
+@keyframes bnav-contador-rebote {
+  0%   { transform: scale(0.4); }
+  60%  { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
 
 .bnav-btn--center {
   width: 48px;
