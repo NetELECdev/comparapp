@@ -1427,86 +1427,135 @@ onMounted(async () => {
 }
 .dash-brand-name-app { color: #BDE84A; }
 
-/* Encabezado índigo en ambos temas: siempre el logo para fondo oscuro */
+/* Logo según el tema (encabezado neutro en ambos) */
 .dash-brand-logo--claro { display: none; }
+[data-tema="light"] .dash-brand-logo--claro { display: block; }
+[data-tema="light"] .dash-brand-logo--oscuro { display: none; }
 
 
-/* ══ Modo claro saturado (opción E, nov 2026) ══ */
+/* ══ Opción A "Góndola de noche" (dic 2026) ══════════════════════
+   Una sola superficie neutra en claro y en oscuro; el color tiene
+   significado (lima = acción, verde = barato, ámbar = oferta).
+   Reemplaza el "modo claro saturado" (opción E).
+═══════════════════════════════════════════════════════════════ */
 
-/* Encabezado índigo */
-[data-tema="light"] .dash-header {
-  background: #2B2885;
-  border-bottom-color: transparent;
-  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.25);
+/* Encabezado neutro: se ve el botón de tema en los dos temas */
+.dash-header {
+  background: color-mix(in srgb, var(--bg-deep) 86%, transparent);
+  border-bottom: 1px solid var(--border-subtle);
 }
-[data-tema="light"] .dash-location-btn,
-[data-tema="light"] .dash-location-text { color: rgba(255, 255, 255, 0.8); }
+.dash-brand-name { color: var(--text-primary); }
+.dash-brand-name-app { color: var(--accion-texto); }
 
-/* "Tu lista, al mejor precio total": lima sólido */
-[data-tema="light"] .optimizer-card {
-  background: linear-gradient(135deg, #BDE84A, #93C620);
+/* "Tu lista, al mejor precio total": la acción principal, lima sólido */
+.optimizer-card {
+  background: var(--accion);
   border-color: transparent;
-  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.22);
 }
-[data-tema="light"] .optimizer-title,
-[data-tema="light"] .optimizer-arrow { color: #1E1B5E; }
-[data-tema="light"] .optimizer-sub { color: rgba(30, 27, 94, 0.8); }
-[data-tema="light"] .optimizer-icon {
-  background: rgba(30, 27, 94, 0.12);
-  color: #1E1B5E;
+.optimizer-title,
+.optimizer-arrow { color: var(--accion-sobre); }
+.optimizer-sub { color: color-mix(in srgb, var(--accion-sobre) 75%, transparent); }
+.optimizer-icon { background: rgba(0, 0, 0, 0.10); color: var(--accion-sobre); }
+
+/* Búsqueda */
+.search-form {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+.search-form:has(.search-input:focus) {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-card), 0 0 0 3px var(--accion-dim);
+}
+.search-icon { color: var(--text-secondary); }
+
+/* Comparador / Productos: no se salen del borde (minmax 0) */
+.big-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.big-card,
+.big-card--comparador,
+.big-card--productos {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+.big-card-title { color: var(--text-muted); font-size: 11px; letter-spacing: 0.04em; }
+.big-card-label { color: var(--text-primary); }
+.big-card-sub { color: var(--text-secondary); }
+.big-card-icon { width: 40px; height: 40px; border-radius: 10px; }
+.big-card-top { gap: 8px; }
+.big-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Tu actividad: número en mono arriba, foto chica sin tapar el texto */
+.mini-card,
+.mini-card--alertas,
+.mini-card--favoritos,
+.mini-card--historial {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+  min-height: 92px;
+}
+.mini-card-content { width: 100%; padding-right: 0; margin-top: auto; }
+.mini-card-num {
+  font-family: var(--font-precio);
+  font-weight: 500;
+  font-size: 24px;
+  color: var(--text-primary);
+}
+.mini-card-label {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.mini-card-img {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  object-fit: cover;
+  opacity: 1;
 }
 
-/* Búsqueda: blanca con borde índigo */
-[data-tema="light"] .search-form {
-  background: #FFFFFF;
-  border: 2px solid #2B2885;
-  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.15);
-}
-[data-tema="light"] .search-icon { color: #2B2885; }
-
-/* Tarjetas de color sólido con texto blanco */
-[data-tema="light"] .big-card--comparador,
-[data-tema="light"] .big-card--productos,
-[data-tema="light"] .mini-card--alertas,
-[data-tema="light"] .mini-card--favoritos,
-[data-tema="light"] .mini-card--historial,
-[data-tema="light"] .menu-pin {
-  border-color: transparent;
-  box-shadow: 0 4px 14px rgba(16, 24, 40, 0.22);
-}
-[data-tema="light"] .big-card--comparador { background: linear-gradient(135deg, #4440B5, #2B2885); }
-[data-tema="light"] .big-card--productos  { background: linear-gradient(135deg, #6E9A12, #4A6B0A); }
-[data-tema="light"] .mini-card--alertas   { background: linear-gradient(135deg, #F97316, #C2410C); }
-[data-tema="light"] .mini-card--favoritos { background: linear-gradient(135deg, #EC4899, #BE185D); }
-[data-tema="light"] .mini-card--historial { background: linear-gradient(135deg, #3B82F6, #1D4ED8); }
-[data-tema="light"] .menu-pin             { background: linear-gradient(135deg, #334155, #1E293B); }
-
-[data-tema="light"] .big-card--comparador .big-card-label,
-[data-tema="light"] .big-card--productos .big-card-label,
-[data-tema="light"] .mini-card--alertas .mini-card-num,
-[data-tema="light"] .mini-card--favoritos .mini-card-num,
-[data-tema="light"] .mini-card--historial .mini-card-num,
-[data-tema="light"] .menu-pin-label { color: #FFFFFF; }
-
-[data-tema="light"] .big-card--comparador .big-card-title,
-[data-tema="light"] .big-card--productos .big-card-title,
-[data-tema="light"] .big-card--comparador .big-card-sub,
-[data-tema="light"] .big-card--productos .big-card-sub,
-[data-tema="light"] .mini-card--alertas .mini-card-label,
-[data-tema="light"] .mini-card--favoritos .mini-card-label,
-[data-tema="light"] .mini-card--historial .mini-card-label { color: rgba(255, 255, 255, 0.85); }
-
-/* Categorías: fondo blanco (pisa el :style inline) y borde de color más grueso */
-[data-tema="light"] .cat-card {
-  background: #FFFFFF !important;
-  border-width: 2px;
-  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.14);
+/* Categorías: superficie neutra (pisa el :style inline de color) */
+.cat-card {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-card);
 }
 
-/* Comercios: aro índigo */
-[data-tema="light"] .com-item-avatar { border: 2px solid #2B2885; }
+/* Comercios */
+.com-item-avatar { border: 1px solid var(--border-subtle); }
 
-/* Para vos: más sombra y precio en verde de marca */
-[data-tema="light"] .paravos-card { box-shadow: 0 4px 14px rgba(16, 24, 40, 0.16); }
-[data-tema="light"] .paravos-price { color: #4A6B0A; }
+/* Secciones */
+.menu-pin {
+  background: var(--bg-card);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+.menu-pin-label { color: var(--text-primary); }
+
+/* Para vos: precio en mono, oferta en ámbar */
+.paravos-card {
+  background: var(--bg-card);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+.paravos-price {
+  font-family: var(--font-precio);
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.paravos-price-new { color: var(--oferta); }
+.paravos-badge {
+  background: var(--oferta);
+  color: #1A1204;
+  box-shadow: none;
+  font-family: var(--font-precio);
+}
 </style>
