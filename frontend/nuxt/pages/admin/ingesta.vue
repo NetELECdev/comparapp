@@ -177,7 +177,7 @@
                 <option v-for="o in opcionesProducto(p)" :key="o.id_prod" :value="o.id_prod">{{ labelOpcion(o) }}</option>
               </select>
 
-              <div class="prop-resumen" :class="{ alerta: resumen(p).alerta }">
+              <div class="prop-resumen" :class="{ alerta: resumen(p).alerta, peligro: resumen(p).peligro }">
                 {{ resumen(p).texto }}
                 <small v-if="resumen(p).nota">{{ resumen(p).nota }}</small>
               </div>
@@ -629,17 +629,27 @@ function onCambioComercioLote(lote: Lote) {
   if (id) cargarProductosComercio(id)
 }
 
+// Igual que _es_pack_de del backend: el producto ya es pack de esa cantidad ("Azucar x 10")
+function esPackDe(o: Candidato | undefined, cantidad: number): boolean {
+  if (!o || cantidad <= 1) return false
+  const cant = Math.round(cantidad)
+  if (Number(o.cantidad_prod) === cant && ['Unidad', 'Paquete', 'Caja'].includes(o.unidad_prod || '')) return true
+  return [...(o.nombre_prod || '').matchAll(/\bx\s*(\d+)\b/gi)].some(m => Number(m[1]) === cant)
+}
+
 // Mismo cálculo que _campos_producto del backend: promo "2 kg x $3.500" → $1.750 el kg
-function precioFinal(ed: Edicion): number {
+// (salvo que el producto a actualizar ya sea el pack: "10 u x $8.600" → $8.600)
+function precioFinal(ed: Edicion, prod?: Candidato): number {
   const total = Number(ed.precio_total) || 0
   const cant = Number(ed.cantidad) || 1
   if (ed.tipo === 'promo_cantidad' && UNIDADES_PROMO.includes(ed.unidad) && cant !== 1) {
+    if (esPackDe(prod, cant)) return total
     return Math.round((total / cant) * 100) / 100
   }
   return total
 }
 
-function resumen(p: Propuesta): { texto: string; alerta?: boolean; nota?: string } {
+function resumen(p: Propuesta): { texto: string; alerta?: boolean; peligro?: boolean; nota?: string } {
   const ed = ediciones[p.id]
   if (!ed) return { texto: '' }
   if (!comercioLote[p.lote_id]) return { texto: 'Elegí arriba el comercio del flyer', alerta: true }
@@ -651,8 +661,22 @@ function resumen(p: Propuesta): { texto: string; alerta?: boolean; nota?: string
     const o = productoElegido(p)
     if (!o) return { texto: 'Elegí qué producto actualizar', alerta: true }
     const actual = Number(o.precio_prod) || 0
-    if (promo && actual > nuevo) {
-      return { texto: `Oferta $${fmt(actual)} → $${fmt(nuevo)}`, nota: `El precio normal no cambia; la oferta vence en ${ed.dias_oferta || 7} días` }
+    const nuevoProd = precioFinal(ed, o)
+    const pack = nuevoProd !== nuevo
+    const notaPack = pack ? `Pack x${Math.round(Number(ed.cantidad))}: precio del pack, sin dividir. ` : ''
+    if (actual > 0 && nuevoProd < actual * 0.5) {
+      const baja = Math.round((1 - nuevoProd / actual) * 100)
+      return {
+        texto: `⚠ $${fmt(actual)} → $${fmt(nuevoProd)} (-${baja}%)`,
+        peligro: true,
+        nota: `${notaPack}Baja de más del 50 %: ¿es un pack o un error de lectura? Al aprobar te pide confirmar`
+      }
+    }
+    if (promo && actual > nuevoProd) {
+      return { texto: `Oferta $${fmt(actual)} → $${fmt(nuevoProd)}`, nota: `${notaPack}El precio normal no cambia; la oferta vence en ${ed.dias_oferta || 7} días` }
+    }
+    if (pack) {
+      return { texto: `Precio $${fmt(actual)} → $${fmt(nuevoProd)}`, nota: notaPack.trim() }
     }
     if (Math.abs(actual - nuevo) < 0.005) {
       return { texto: `Precio confirmado $${fmt(nuevo)}`, nota: 'Solo se actualiza la fecha' }
@@ -686,9 +710,13 @@ function puedeAprobar(p: Propuesta): boolean {
   return true
 }
 
-async function aprobar(p: Propuesta) {
+async function aprobar(p: Propuesta, confirmado = false) {
   if (!puedeAprobar(p)) return
   const ed = ediciones[p.id]
+  if (!confirmado && resumen(p).peligro) {
+    if (!confirm(`${resumen(p).texto}\n\nEs una baja de más del 50 %. ¿Seguro que el precio es correcto?`)) return
+    confirmado = true
+  }
   procesando.value = p.id
   try {
     const r = await api<{ ok: boolean; detalle: string[] }>(`/ingesta/propuestas/${p.id}/aprobar`, {
@@ -703,7 +731,8 @@ async function aprobar(p: Propuesta) {
         unidad: ed.unidad,
         precio_total: Number(ed.precio_total) || null,
         tipo: ed.tipo,
-        dias_oferta: Number(ed.dias_oferta) || 7
+        dias_oferta: Number(ed.dias_oferta) || 7,
+        confirmar_descuento: confirmado
       }
     })
     quitarPropuesta(p.id)
@@ -712,6 +741,12 @@ async function aprobar(p: Propuesta) {
     aviso((r.detalle && r.detalle.length ? r.detalle : ['Aprobada']).join(' · '))
   } catch (e) {
     if (statusDe(e) === 409) quitarPropuesta(p.id)
+    // El backend frenó una baja > 50 % que la pantalla no detectó: preguntar y reintentar
+    if (statusDe(e) === 422 && errMsg(e).includes('DESCUENTO_GRANDE') && !confirmado) {
+      procesando.value = null
+      if (confirm(`${errMsg(e).replace('DESCUENTO_GRANDE: ', '')}\n\n¿Aprobar igual?`)) return aprobar(p, true)
+      return
+    }
     aviso(errMsg(e), 'error')
   } finally {
     procesando.value = null
@@ -952,6 +987,7 @@ onMounted(async () => {
 }
 .prop-resumen small { font-weight: 500; font-size: 0.72rem; opacity: 0.9; }
 .prop-resumen.alerta { background: rgba(251,191,36,0.14); color: #d97706; }
+.prop-resumen.peligro { background: rgba(239,68,68,0.14); color: #dc2626; border: 1px solid rgba(239,68,68,0.45); }
 
 .prop-link {
   align-self: flex-start; background: none; border: none; padding: 0; cursor: pointer;

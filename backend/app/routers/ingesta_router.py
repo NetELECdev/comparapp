@@ -316,6 +316,27 @@ def _campos_producto(cantidad: float, unidad: str, precio_total: float, tipo: st
     return {"cantidad_prod": cant, "unidad_prod": unidad, "precio_prod": round(precio_total, 2)}
 
 
+_RE_PACK = re.compile(r"\bx\s*(\d+)\b", re.IGNORECASE)
+
+
+def _es_pack_de(prod: dict, cantidad: float) -> bool:
+    """
+    True si el producto existente ya se vende como pack de esa cantidad
+    ("Azucar x 10 unidades", o cantidad_prod 10 en Unidad/Paquete/Caja).
+    En ese caso "10 u x $8.600" es el precio del pack entero: NO se divide.
+    """
+    if not prod or cantidad <= 1:
+        return False
+    cant = int(round(cantidad))
+    try:
+        cant_prod = int(prod.get("cantidad_prod") or 0)
+    except (TypeError, ValueError):
+        cant_prod = 0
+    if cant_prod == cant and (prod.get("unidad_prod") or "") in ("Unidad", "Paquete", "Caja"):
+        return True
+    return any(int(m) == cant for m in _RE_PACK.findall(prod.get("nombre_prod") or ""))
+
+
 def _normalizar_item(item: dict) -> Optional[dict]:
     """Limpia un producto devuelto por el modelo. None si no sirve (sin nombre o sin precio)."""
     nombre = (item.get("nombre") or "").strip()
@@ -514,6 +535,7 @@ class AprobarBody(BaseModel):
     precio_total: Optional[float] = None
     tipo: Optional[str] = None            # precio | promo_cantidad | oferta
     dias_oferta: int = DIAS_OFERTA_DEFAULT
+    confirmar_descuento: bool = False     # el admin confirmo una baja de mas del 50 %
 
 
 def _cargar_propuesta(db: DatabaseManager, propuesta_id: str) -> dict:
@@ -581,7 +603,8 @@ def aprobar_propuesta(
         id_prod = body.id_prod or prop.get("id_prod_sugerido")
         if not id_prod:
             raise HTTPException(status_code=400, detail="Falta id_prod a actualizar")
-        res = db.supabase.table("producto").select("id_prod, comercio_prod, precio_prod")\
+        res = db.supabase.table("producto")\
+            .select("id_prod, comercio_prod, precio_prod, nombre_prod, cantidad_prod, unidad_prod")\
             .eq("id_prod", id_prod).limit(1).execute()
         if not res.data:
             raise HTTPException(status_code=404, detail="Producto no encontrado")
@@ -589,6 +612,22 @@ def aprobar_propuesta(
         if actual["comercio_prod"] != nombre_comer:
             raise HTTPException(status_code=400, detail="El producto no pertenece a ese comercio")
         precio_actual = float(actual["precio_prod"] or 0)
+
+        # "10 u x $8.600" sobre un producto que YA es pack x10 -> $8.600 el pack, sin dividir
+        if tipo == "promo_cantidad" and campos["precio_prod"] != round(precio_total, 2) \
+                and _es_pack_de(actual, cantidad):
+            precio_nuevo = round(precio_total, 2)
+            condicion = None
+            detalle.append(f"Pack x{int(round(cantidad))}: se usa el precio del pack, sin dividir")
+
+        # Baja de mas del 50 %: casi siempre es un error de lectura (pack dividido, $860 vs $8.600)
+        if precio_actual > 0 and precio_nuevo < precio_actual * 0.5 and not body.confirmar_descuento:
+            pct = round((1 - precio_nuevo / precio_actual) * 100)
+            raise HTTPException(
+                status_code=422,
+                detail=f"DESCUENTO_GRANDE: ${_fmt_ar(precio_actual)} -> ${_fmt_ar(precio_nuevo)} (-{pct} %). "
+                       f"Revisa si es un pack o un error de lectura; si es correcto, confirmalo.",
+            )
 
         if es_promo and precio_actual > precio_nuevo:
             # Promo vigente: NO se pisa el precio normal; se crea la oferta (vence sola).
