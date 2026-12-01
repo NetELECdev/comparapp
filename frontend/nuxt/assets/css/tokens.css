@@ -124,25 +124,77 @@
 }
 
 /* ══════════════════════════════════════════
-   TRANSICIÓN SUAVE AL CAMBIAR TEMA
+   MOVIMIENTO (curvas tomadas de Bruma)
 ══════════════════════════════════════════ */
-*,
-*::before,
-*::after {
-  transition:
-    background-color 0.35s ease,
-    border-color 0.35s ease,
-    color 0.35s ease,
-    box-shadow 0.35s ease;
+:root {
+  /* Entradas: arranca rápido y se posa suave */
+  --ease-entrada:    cubic-bezier(.23, 1, .32, 1);
+  /* Ida y vuelta: acelera y frena parejo */
+  --ease-ida-vuelta: cubic-bezier(.77, 0, .175, 1);
+  /* Paneles y modales que suben */
+  --ease-panel:      cubic-bezier(.32, .72, 0, 1);
+  /* Rebote corto: lo que tocás responde y vuelve a su lugar */
+  --ease-rebote:     cubic-bezier(.34, 1.56, .64, 1);
+
+  --dur-rapida: 0.18s;
+  --dur-media:  0.35s;
 }
 
-/* Excluir transiciones en elementos que no deben animarse */
-img,
-svg,
-video,
-canvas,
-input[type="range"] {
-  transition: none;
+/* ══════════════════════════════════════════
+   TRANSICIÓN SUAVE AL CAMBIAR TEMA
+   Solo mientras dura el cambio (useTema pone la clase
+   .tema-transicion en <html> ~400 ms). Antes estaba
+   aplicada a TODOS los elementos todo el tiempo.
+══════════════════════════════════════════ */
+html.tema-transicion *,
+html.tema-transicion *::before,
+html.tema-transicion *::after {
+  transition:
+    background-color var(--dur-media) ease,
+    border-color var(--dur-media) ease,
+    color var(--dur-media) ease,
+    box-shadow var(--dur-media) ease !important;
+}
+
+/* ══════════════════════════════════════════
+   PRECIOS: cifras del mismo ancho
+   Así los precios quedan alineados y no "saltan"
+   cuando cambian o cuentan.
+══════════════════════════════════════════ */
+[class*="precio"],
+[class*="total"],
+[class*="ahorro"],
+[class*="-num"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ══════════════════════════════════════════
+   REBOTE AL TOCAR
+══════════════════════════════════════════ */
+.toque {
+  transition: transform var(--dur-rapida) var(--ease-rebote);
+}
+.toque:active {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+
+/* ══════════════════════════════════════════
+   REDUCIR MOVIMIENTO (preferencia del sistema)
+   Va al final y con !important para ganarle a
+   cualquier animación de componente.
+══════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ══════════════════════════════════════════

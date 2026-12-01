@@ -125,9 +125,10 @@ const isActive = (path: string) => {
   cursor: pointer;
   padding: 6px 10px;
   border-radius: 8px;
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.2s, background 0.2s, transform var(--dur-rapida) var(--ease-rebote);
 }
 .bnav-btn:hover { color: var(--text-secondary); background: var(--bg-card-hover); }
+.bnav-btn:active { transform: scale(0.92); transition-duration: 0.2s, 0.2s, 0.08s; }
 .bnav-btn--active { color: var(--accent-gold); }
 
 .bnav-btn--center {

@@ -140,7 +140,10 @@ function onImageError(e: Event) {
   backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  transition: all 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform var(--dur-media) var(--ease-rebote);
   cursor: pointer;
 }
 
@@ -148,6 +151,11 @@ function onImageError(e: Event) {
   background: var(--bg-card-hover);
   border-color: var(--border-glow);
   transform: translateY(-1px);
+}
+
+.product-row:active {
+  transform: scale(0.985);
+  transition-duration: 0.25s, 0.25s, 0.08s;
 }
 
 .product-row.mejor-precio {
@@ -325,6 +333,11 @@ function onImageError(e: Event) {
 .compare-btn:hover {
   background: rgba(167, 139, 250, 0.2);
   transform: scale(1.05);
+}
+
+.compare-btn:active {
+  transform: scale(0.9);
+  transition: transform 0.08s ease;
 }
 
 .row-arrow {

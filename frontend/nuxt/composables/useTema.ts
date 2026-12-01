@@ -36,12 +36,24 @@ export function useTema() {
     }
   }
 
+  // Activa la transicion de colores solo mientras dura el cambio de tema
+  // (ver .tema-transicion en tokens.css)
+  let timerTransicion: ReturnType<typeof setTimeout> | undefined
+  function conTransicion(fn: () => void) {
+    if (!import.meta.client) return fn()
+    const html = document.documentElement
+    html.classList.add('tema-transicion')
+    fn()
+    clearTimeout(timerTransicion)
+    timerTransicion = setTimeout(() => html.classList.remove('tema-transicion'), 400)
+  }
+
   function toggleTema() {
-    aplicarTema(tema.value === 'dark' ? 'light' : 'dark')
+    conTransicion(() => aplicarTema(tema.value === 'dark' ? 'light' : 'dark'))
   }
 
   function setTema(t: Tema) {
-    aplicarTema(t)
+    conTransicion(() => aplicarTema(t))
   }
 
   const esDark = computed(() => tema.value === 'dark')

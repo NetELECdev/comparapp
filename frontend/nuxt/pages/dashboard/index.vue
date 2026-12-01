@@ -824,7 +824,7 @@ onMounted(async () => {
   border-radius: var(--radius-lg);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-media) var(--ease-rebote), box-shadow 0.2s ease;
   box-shadow: var(--shadow-card);
 }
 .optimizer-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-modal); }
@@ -901,7 +901,7 @@ onMounted(async () => {
   border-radius: var(--radius-lg);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-media) var(--ease-rebote), box-shadow 0.2s ease;
   box-shadow: var(--shadow-card);
 }
 .alerts-banner:hover {
@@ -943,7 +943,7 @@ onMounted(async () => {
   border: 1px solid var(--border-subtle);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-media) var(--ease-rebote), box-shadow 0.2s ease;
   box-shadow: var(--shadow-card);
   min-height: 150px;
 }
@@ -1021,7 +1021,7 @@ onMounted(async () => {
   border: 1px solid var(--border-subtle);
   cursor: pointer;
   overflow: hidden;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-media) var(--ease-rebote), box-shadow 0.2s ease;
   box-shadow: var(--shadow-card);
 }
 .mini-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-modal); }
@@ -1107,7 +1107,7 @@ onMounted(async () => {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-media) var(--ease-rebote);
 }
 .cat-card:hover { transform: translateY(-2px); }
 .cat-card:active { transform: scale(0.96); }
