@@ -13,36 +13,61 @@
 }
 
 /* ══════════════════════════════════════════
-   TEMA OSCURO (base / default)
+   PALETA "GÓNDOLA DE NOCHE" (opción A, dic 2026)
+   Una sola superficie neutra para las tarjetas; el color
+   tiene significado:
+     --accion  lima   → botones y lo que se toca
+     --barato  verde  → precio más bajo
+     --caro    rojo   → más caro que el mínimo
+     --oferta  ámbar  → ofertas
+     --marca   índigo → solo identidad (logo, encabezados)
+   Los nombres viejos (--accent-gold, --accent-emerald…)
+   se mantienen como alias para no romper componentes.
 ══════════════════════════════════════════ */
+
+/* ── TEMA OSCURO (base / default) ── */
 :root,
 [data-tema="dark"] {
-  /* Fondos */
-  --bg-deep:        #0a0a0f;
-  --bg-card:        rgba(255, 255, 255, 0.03);
-  --bg-card-hover:  rgba(255, 255, 255, 0.06);
-  --bg-input:       rgba(255, 255, 255, 0.04);
-  --bg-overlay:     rgba(0, 0, 0, 0.6);
+  /* Superficies */
+  --bg-deep:        #0D0E12;
+  --bg-card:        #181A20;
+  --bg-card-hover:  #1F2229;
+  --bg-input:       #181A20;
+  --bg-overlay:     rgba(8, 9, 12, 0.72);
+  --surface-2:      #20232B;
 
   /* Bordes */
   --border-subtle:  rgba(255, 255, 255, 0.08);
-  --border-glow:    rgba(232, 196, 160, 0.25);
-  --border-focus:   rgba(232, 196, 160, 0.4);
+  --border-glow:    rgba(189, 232, 74, 0.28);
+  --border-focus:   rgba(189, 232, 74, 0.5);
 
   /* Textos */
-  --text-primary:   #f5f0eb;
-  --text-secondary: rgba(245, 240, 235, 0.6);
-  --text-muted:     rgba(245, 240, 235, 0.35);
-  --text-inverse:   #0a0a0f;
+  --text-primary:   #F2F1EE;
+  --text-secondary: #A2A5AE;
+  --text-muted:     #6E717B;
+  --text-inverse:   #0D0E12;
 
-  /* Acentos */
-  --accent-gold:    #e8c4a0;
-  --accent-gold-dim: rgba(232, 196, 160, 0.15);
-  --accent-blue:    #60a5fa;
-  --accent-amber:   #fbbf24;
-  --accent-emerald: #34d399;
-  --accent-rose:    #fb7185;
-  --accent-violet:  #a78bfa;
+  /* Colores con significado */
+  --accion:         #BDE84A;   /* relleno de botones */
+  --accion-texto:   #BDE84A;   /* lima usada como texto/ícono */
+  --accion-sobre:   #14170A;   /* texto encima de --accion */
+  --accion-dim:     rgba(189, 232, 74, 0.14);
+  --barato:         #3DD68C;
+  --barato-dim:     rgba(61, 214, 140, 0.14);
+  --caro:           #FF7A7A;
+  --caro-dim:       rgba(255, 122, 122, 0.14);
+  --oferta:         #F5B84A;
+  --oferta-dim:     rgba(245, 184, 74, 0.14);
+  --marca:          #8783E0;
+
+  /* Alias de los nombres viejos */
+  --accent-gold:     var(--accion-texto);
+  --accent-gold-dim: var(--accion-dim);
+  --accent-blue:     #7AA7FF;
+  --accent-amber:    var(--oferta);
+  --accent-emerald:  var(--barato);
+  --accent-rose:     var(--caro);
+  --accent-violet:   var(--marca);
 
   /* Marca (logo nov 2026) */
   --brand-indigo:      #4440B5;
@@ -50,48 +75,63 @@
   --brand-lime-dim:    rgba(189, 232, 74, 0.16);
   --brand-lime-border: rgba(189, 232, 74, 0.35);
 
-  /* Sombras */
-  --shadow-card:    0 4px 24px rgba(0, 0, 0, 0.3);
-  --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.5);
+  /* Sombras: en oscuro casi no se ven, el borde hace el trabajo */
+  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.55);
 
   /* Toggle tema */
   --toggle-bg:      rgba(255, 255, 255, 0.08);
-  --toggle-icon:    rgba(245, 240, 235, 0.6);
+  --toggle-icon:    #A2A5AE;
+
+  /* Tipografía de precios (DM Mono, como Bruma) */
+  --font-precio: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   /* Fondo dinámico */
   --bg-fondo-opacity: 1;
 }
 
-/* ══════════════════════════════════════════
-   TEMA CLARO
-══════════════════════════════════════════ */
+/* ── TEMA CLARO ── */
 [data-tema="light"] {
-  /* Fondos — tarjetas solidas sobre gris verdoso (estilo PedidosYa) */
-  --bg-deep:        #C9CCD9;
+  /* Superficies */
+  --bg-deep:        #EEF0F4;
   --bg-card:        #FFFFFF;
-  --bg-card-hover:  #F7F9F5;
+  --bg-card-hover:  #F5F6F9;
   --bg-input:       #FFFFFF;
-  --bg-overlay:     rgba(0, 0, 0, 0.35);
+  --bg-overlay:     rgba(255, 255, 255, 0.82);
+  --surface-2:      #F2F3F7;
 
   /* Bordes */
-  --border-subtle:  rgba(0, 0, 0, 0.16);
-  --border-glow:    rgba(180, 120, 60, 0.3);
-  --border-focus:   rgba(180, 120, 60, 0.5);
+  --border-subtle:  rgba(20, 22, 30, 0.10);
+  --border-glow:    rgba(79, 117, 8, 0.30);
+  --border-focus:   rgba(79, 117, 8, 0.55);
 
   /* Textos */
-  --text-primary:   #1a1512;
-  --text-secondary: rgba(26, 21, 18, 0.65);
-  --text-muted:     rgba(26, 21, 18, 0.38);
-  --text-inverse:   #f5f0eb;
+  --text-primary:   #15161A;
+  --text-secondary: #5B5E68;
+  --text-muted:     #8A8D96;
+  --text-inverse:   #F2F1EE;
 
-  /* Acentos (ligeramente más saturados para luz) */
-  --accent-gold:    #b87333;
-  --accent-gold-dim: rgba(184, 115, 51, 0.12);
-  --accent-blue:    #2563eb;
-  --accent-amber:   #d97706;
-  --accent-emerald: #059669;
-  --accent-rose:    #e11d48;
-  --accent-violet:  #7c3aed;
+  /* Colores con significado (más oscuros para leerse sobre blanco) */
+  --accion:         #BDE84A;
+  --accion-texto:   #4F7508;
+  --accion-sobre:   #14170A;
+  --accion-dim:     rgba(147, 198, 32, 0.16);
+  --barato:         #0E9F5A;
+  --barato-dim:     rgba(14, 159, 90, 0.10);
+  --caro:           #D93A3A;
+  --caro-dim:       rgba(217, 58, 58, 0.09);
+  --oferta:         #B86E00;
+  --oferta-dim:     rgba(232, 150, 20, 0.13);
+  --marca:          #2B2885;
+
+  /* Alias de los nombres viejos */
+  --accent-gold:     var(--accion-texto);
+  --accent-gold-dim: var(--accion-dim);
+  --accent-blue:     #2563EB;
+  --accent-amber:    var(--oferta);
+  --accent-emerald:  var(--barato);
+  --accent-rose:     var(--caro);
+  --accent-violet:   var(--marca);
 
   /* Marca: lima oscuro para que se lea sobre blanco */
   --brand-indigo:      #2B2885;
@@ -99,16 +139,29 @@
   --brand-lime-dim:    rgba(147, 198, 32, 0.14);
   --brand-lime-border: rgba(110, 154, 18, 0.35);
 
-  /* Sombras */
-  --shadow-card:    0 1px 3px rgba(16, 24, 40, 0.16), 0 8px 20px rgba(16, 24, 40, 0.12);
-  --shadow-modal:   0 16px 48px rgba(0, 0, 0, 0.2);
+  /* Sombras suaves */
+  --shadow-card:    0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
+  --shadow-modal:   0 16px 48px rgba(16, 24, 40, 0.18);
 
   /* Toggle tema */
   --toggle-bg:      rgba(0, 0, 0, 0.06);
-  --toggle-icon:    rgba(26, 21, 18, 0.65);
+  --toggle-icon:    #5B5E68;
 
   /* Fondo dinámico — más suave en light mode */
   --bg-fondo-opacity: 0.4;
+}
+
+/* Precios: DM Mono con cifras del mismo ancho */
+.precio-mono {
+  font-family: var(--font-precio);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.precio-mono .signo {
+  font-size: 0.68em;
+  margin-right: 0.12em;
+  color: var(--text-secondary);
+  font-weight: 400;
 }
 
 /* ══════════════════════════════════════════

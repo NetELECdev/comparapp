@@ -47,7 +47,7 @@ body {
 }
 html[data-tema="light"],
 html[data-tema="light"] body {
-  background: #C9CCD9;
+  background: #EEF0F4;
 }
 
 /* Espacio inferior para que el contenido no quede tapado por el nav */

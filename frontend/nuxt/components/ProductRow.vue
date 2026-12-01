@@ -1,10 +1,10 @@
 <template>
-  <div 
-    class="product-row" 
-    :class="{ 
-      'mejor-precio': comparacion?.esMasBarato && comparacion?.totalCompetidores > 1, 
-      'peor-precio': comparacion?.esMasCaro && !comparacion?.esMasBarato && comparacion?.totalCompetidores > 1 
-    }" 
+  <div
+    class="product-row"
+    :class="{
+      'mejor-precio': esMejor,
+      'peor-precio': esCaro
+    }"
     @click="$emit('click')"
   >
     <div class="row-img">
@@ -12,73 +12,48 @@
     </div>
 
     <div class="row-info">
-      <div class="row-top">
-        <span class="row-categoria">{{ product.cate_prod }}</span>
-
-        <!-- BADGE: Mejor precio (solo si hay competencia y es el mas barato) -->
-        <span 
-          v-if="comparacion?.esMasBarato && comparacion?.totalCompetidores > 1" 
-          class="badge badge-mejor"
-        >
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-          Mejor precio
-        </span>
-
-        <!-- BADGE: % mas caro (si NO es el mas barato y hay competencia) -->
-        <span 
-          v-else-if="comparacion && !comparacion.esMasBarato && comparacion.totalCompetidores > 1 && comparacion.pctVsMin > 0" 
-          class="badge badge-carro"
-        >
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          +{{ comparacion.pctVsMin }}%
-        </span>
-
-        <!-- BADGE: Unico proveedor (solo 1 competidor = el mismo) -->
-        <span 
-          v-else-if="comparacion?.totalCompetidores === 1 || (!comparacion && product.total_competidores === 1)" 
-          class="badge badge-unico"
-        >
-          Unico
-        </span>
-      </div>
-
+      <span v-if="product.cate_prod" class="row-categoria">{{ product.cate_prod }}</span>
       <h3 class="row-nombre">{{ product.nombre_prod }}</h3>
       <p class="row-marca">{{ product.marca_prod }} · {{ product.comercio_prod }}</p>
 
-      <div class="row-bottom">
+      <!-- Precio: protagonista, en mono con el $ separado -->
+      <div class="row-precio-linea">
         <template v-if="oferta">
-          <span class="row-precio row-precio--oferta">${{ formatPrice(oferta.precio_oferta) }}</span>
-          <span class="row-precio-tachado">${{ formatPrice(product.precio_prod) }}</span>
-          <span class="badge badge-oferta" :title="oferta.condicion_oferta || ''">-{{ pctOferta(product) }}% · hasta {{ finOferta(oferta) }}</span>
+          <span class="row-precio row-precio--oferta precio-mono"><span class="signo">$</span>{{ formatPrice(oferta.precio_oferta) }}</span>
+          <span class="row-precio-tachado precio-mono">${{ formatPrice(product.precio_prod) }}</span>
         </template>
-        <span v-else class="row-precio">${{ formatPrice(product.precio_prod) }}</span>
-        <span v-if="product.cantidad_prod" class="row-unidad">{{ product.cantidad_prod }} {{ product.unidad_prod }}</span>
-        <span v-if="product.precio_por_unidad" class="row-precio-unidad">
-          (${{ formatPrice(product.precio_por_unidad) }}/{{ product.unidad_base_precio }})
+        <span v-else class="row-precio precio-mono"><span class="signo">$</span>{{ formatPrice(product.precio_prod) }}</span>
+        <span v-if="product.precio_por_unidad" class="row-precio-unidad precio-mono">
+          ${{ formatPrice(product.precio_por_unidad) }}/{{ product.unidad_base_precio }}
         </span>
+      </div>
 
-        <!-- ✅ FECHA -->
-        <span v-if="product.fecha_prod" class="row-fecha">
-          {{ formatDate(product.fecha_prod) }}
+      <!-- Etiquetas: el color dice algo (verde barato, rojo caro, ámbar oferta) -->
+      <div class="row-etiquetas">
+        <span v-if="esMejor" class="pill pill-barato">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          Más barato
         </span>
-
-        <!-- Indicador de competencia -->
-        <span v-if="comparacion?.totalCompetidores > 1" class="competencia-indicador">
-          {{ comparacion.totalCompetidores }} comercios
+        <span v-else-if="esMasCaroQueMin" class="pill pill-caro">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          +{{ comparacion!.pctVsMin }}%
         </span>
-        <span v-else-if="product.total_competidores > 1" class="competencia-indicador">
-          {{ product.total_competidores }} comercios
+        <span v-if="oferta" class="pill pill-oferta" :title="oferta.condicion_oferta || ''">
+          -{{ pctOferta(product) }}% · hasta {{ finOferta(oferta) }}
         </span>
+        <span v-if="product.cantidad_prod" class="row-meta">{{ product.cantidad_prod }} {{ product.unidad_prod }}</span>
+        <span v-if="totalComercios > 1" class="row-meta">{{ totalComercios }} comercios</span>
+        <span v-else-if="totalComercios === 1" class="row-meta">Único</span>
+        <span v-if="product.fecha_prod" class="row-meta row-fecha">{{ formatDate(product.fecha_prod) }}</span>
       </div>
     </div>
 
     <div class="row-actions">
       <button class="compare-btn" @click.stop="agregar" title="Agregar para comparar" aria-label="Agregar para comparar">
-        <img src="https://fbsugjqjbltvvyywfsal.supabase.co/storage/v1/object/public/product-images/carrito.jpg" alt="carrito" width="20" height="20" style="border-radius:4px;object-fit:cover;" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
       </button>
-      <svg class="row-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="m9 18 6-6-6-6"/>
-      </svg>
     </div>
   </div>
 </template>
@@ -113,6 +88,17 @@ const { ofertaDe, pctOferta, finOferta, cargarOfertas } = useOfertas()
 onMounted(() => { cargarOfertas() })
 const oferta = computed(() => ofertaDe(props.product))
 
+// Estado de comparación (para el color de borde y las etiquetas)
+const totalComercios = computed<number>(() =>
+  props.comparacion?.totalCompetidores ?? props.product.total_competidores ?? 0
+)
+const esMejor = computed(() => !!props.comparacion?.esMasBarato && (props.comparacion?.totalCompetidores ?? 0) > 1)
+const esMasCaroQueMin = computed(() =>
+  !!props.comparacion && !props.comparacion.esMasBarato &&
+  props.comparacion.totalCompetidores > 1 && props.comparacion.pctVsMin > 0
+)
+const esCaro = computed(() => !!props.comparacion?.esMasCaro && !esMejor.value && (props.comparacion?.totalCompetidores ?? 0) > 1)
+
 const emit = defineEmits(['compare', 'click'])
 
 function formatPrice(price: string | number): string {
@@ -141,15 +127,16 @@ function onImageError(e: Event) {
 </script>
 
 <style scoped>
+/* Opción A "Góndola de noche": una sola superficie neutra; el color tiene significado */
 .product-row {
   display: flex;
   align-items: center;
   gap: 0.875rem;
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 0.75rem 0.75rem 0.75rem;
   background: var(--bg-card);
-  backdrop-filter: blur(20px) saturate(180%);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   transition:
     background-color 0.25s ease,
     border-color 0.25s ease,
@@ -159,7 +146,6 @@ function onImageError(e: Event) {
 
 .product-row:hover {
   background: var(--bg-card-hover);
-  border-color: var(--border-glow);
   transform: translateY(-1px);
 }
 
@@ -168,28 +154,23 @@ function onImageError(e: Event) {
   transition-duration: 0.25s, 0.25s, 0.08s;
 }
 
-.product-row.mejor-precio {
-  border-color: rgba(52, 211, 153, 0.3);
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.05), var(--bg-card));
-}
-
-.product-row.peor-precio {
-  border-color: rgba(251, 113, 133, 0.2);
-}
+/* Borde de color solo cuando significa algo */
+.product-row.mejor-precio { border-color: color-mix(in srgb, var(--barato) 40%, transparent); }
+.product-row.peor-precio  { border-color: color-mix(in srgb, var(--caro) 30%, transparent); }
 
 .row-img {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  background: #fff;
   flex-shrink: 0;
 }
 
 .row-img img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .row-info {
@@ -197,62 +178,20 @@ function onImageError(e: Event) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-}
-
-.row-top {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  gap: 1px;
 }
 
 .row-categoria {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.row-fecha {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-left: auto;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-.badge-mejor {
-  background: rgba(52, 211, 153, 0.15);
-  border: 1px solid rgba(52, 211, 153, 0.3);
-  color: #34d399;
-}
-
-.badge-carro {
-  background: rgba(251, 113, 133, 0.12);
-  border: 1px solid rgba(251, 113, 133, 0.25);
-  color: #fb7185;
-}
-
-.badge-unico {
-  background: rgba(148, 163, 184, 0.1);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #94a3b8;
-  font-size: 0.65rem;
+  letter-spacing: 0.06em;
 }
 
 .row-nombre {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.92rem;
+  font-weight: 650;
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
@@ -261,7 +200,7 @@ function onImageError(e: Event) {
 }
 
 .row-marca {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-secondary);
   margin: 0;
   white-space: nowrap;
@@ -269,23 +208,23 @@ function onImageError(e: Event) {
   text-overflow: ellipsis;
 }
 
-.row-bottom {
+.row-precio-linea {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.5rem;
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
   flex-wrap: wrap;
 }
 
 .row-precio {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--accent-gold);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.1;
 }
 
-.row-precio--oferta {
-  color: var(--accent-rose);
-}
+.row-precio--oferta { color: var(--oferta); }
+.row-precio--oferta .signo { color: var(--oferta); opacity: 0.8; }
 
 .row-precio-tachado {
   font-size: 0.78rem;
@@ -293,72 +232,67 @@ function onImageError(e: Event) {
   text-decoration: line-through;
 }
 
-.badge-oferta {
-  background: rgba(251, 113, 133, 0.12);
-  border: 1px solid rgba(251, 113, 133, 0.3);
-  color: var(--accent-rose);
-}
-
-.row-unidad {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
 .row-precio-unidad {
   font-size: 0.72rem;
-  color: var(--text-muted);
-  font-style: italic;
+  color: var(--text-secondary);
 }
 
-.competencia-indicador {
+.row-etiquetas {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+.pill-barato { color: var(--barato); background: var(--barato-dim); }
+.pill-caro   { color: var(--caro);   background: var(--caro-dim); }
+.pill-oferta { color: var(--oferta); background: var(--oferta-dim); }
+
+.row-meta {
   font-size: 0.7rem;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
 }
+
+.row-fecha { margin-left: auto; }
 
 .row-actions {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
   flex-shrink: 0;
 }
 
+/* Botón de acción: el único lugar con lima */
 .compare-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(167, 139, 250, 0.1);
-  border: 1px solid rgba(167, 139, 250, 0.2);
-  color: #a78bfa;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  color: var(--accion-texto);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform var(--dur-rapida) var(--ease-rebote), background-color 0.2s ease;
 }
 
 .compare-btn:hover {
-  background: rgba(167, 139, 250, 0.2);
-  transform: scale(1.05);
+  background: var(--accion);
+  color: var(--accion-sobre);
 }
 
 .compare-btn:active {
-  transform: scale(0.9);
-  transition: transform 0.08s ease;
-}
-
-.row-arrow {
-  color: var(--text-muted);
-  opacity: 0.4;
-  transition: all 0.2s;
-}
-
-.product-row:hover .row-arrow {
-  opacity: 1;
-  color: var(--accent-gold);
-  transform: translateX(2px);
+  transform: scale(0.88);
+  transition-duration: 0.08s;
 }
 </style>

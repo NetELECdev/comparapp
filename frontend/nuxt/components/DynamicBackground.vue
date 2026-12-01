@@ -62,7 +62,7 @@ const overlayStyle = computed(() => {
 }
 /* Tema resuelto por CSS (atributo data-tema en <html>), no por JS: evita el desfasaje de hidratacion SSG */
 [data-tema="light"] .dynamic-bg-liso {
-  background: #C9CCD9;
+  background: #EEF0F4;
 }
 .dynamic-bg-img {
   position: absolute;
