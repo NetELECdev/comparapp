@@ -76,6 +76,39 @@
         </button>
       </section>
 
+      <!-- Escaneá y ahorrá: abre la cámara directo. El láser recorre el
+           código de barras dibujado (quieto con prefers-reduced-motion). -->
+      <section class="scan-banner" aria-label="Escanear un producto">
+        <button class="scan-card" @click="escanerAbierto = true">
+          <div class="scan-text">
+            <span class="scan-title titulo-display">Escaneá y <em>ahorrá</em></span>
+            <span class="scan-sub">Apuntá al código de barras y te decimos dónde está más barato.</span>
+            <span class="scan-cta">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+              </svg>
+              Abrir cámara
+            </span>
+          </div>
+          <div class="scan-visual" aria-hidden="true">
+            <svg class="scan-barras" viewBox="0 0 64 40" preserveAspectRatio="none">
+              <rect x="2" y="0" width="2" height="34"/><rect x="6" y="0" width="1" height="34"/>
+              <rect x="9" y="0" width="3" height="34"/><rect x="14" y="0" width="1" height="34"/>
+              <rect x="17" y="0" width="2" height="34"/><rect x="21" y="0" width="1" height="34"/>
+              <rect x="24" y="0" width="3" height="34"/><rect x="29" y="0" width="1" height="34"/>
+              <rect x="31" y="0" width="2" height="34"/><rect x="35" y="0" width="1" height="34"/>
+              <rect x="38" y="0" width="3" height="34"/><rect x="43" y="0" width="2" height="34"/>
+              <rect x="47" y="0" width="1" height="34"/><rect x="50" y="0" width="3" height="34"/>
+              <rect x="55" y="0" width="1" height="34"/><rect x="58" y="0" width="2" height="34"/>
+              <rect x="61" y="0" width="1" height="34"/>
+            </svg>
+            <span class="scan-esquina scan-esquina--ti" /><span class="scan-esquina scan-esquina--td" />
+            <span class="scan-esquina scan-esquina--bi" /><span class="scan-esquina scan-esquina--bd" />
+            <span class="scan-laser" />
+          </div>
+        </button>
+      </section>
+
       <!-- Barra de búsqueda -->
       <section class="search-banner" aria-label="Buscar productos">
         <form class="search-form" @submit.prevent="irABusqueda">
@@ -86,9 +119,14 @@
             v-model="busquedaDash"
             type="text"
             class="search-input"
-            placeholder="Buscá productos, marcas y más"
+            placeholder="Buscá o escaneá un código"
             @focus="irABusqueda"
           />
+          <button type="button" class="search-scan" @click="escanerAbierto = true" aria-label="Escanear código de barras">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>
+            </svg>
+          </button>
         </form>
       </section>
 
@@ -349,6 +387,11 @@
         </div>
       </section>
 
+      <EscanerBarras
+        :abierto="escanerAbierto"
+        @detectado="onEanEscaneado"
+        @cerrar="escanerAbierto = false"
+      />
     </main>
 
   </div>
@@ -357,6 +400,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRuntimeConfig, navigateTo } from '#app'
+import EscanerBarras from '~/components/EscanerBarras.vue'
 
 useTema()
 useBackground()
@@ -481,6 +525,14 @@ async function solicitarUbicacion() {
 
 // Búsqueda desde el dashboard
 const busquedaDash = ref('')
+// Escáner del inicio: lee el código y lleva a Productos con la búsqueda por
+// EAN ya hecha (Productos lee ?q= al montar).
+const escanerAbierto = ref(false)
+function onEanEscaneado(ean: string) {
+  escanerAbierto.value = false
+  navigateTo(`/productos?q=${encodeURIComponent(ean)}`)
+}
+
 function irABusqueda() {
   const q = busquedaDash.value.trim()
   // NOTA: /productos/lista no existe como ruta (404) — la página real es /productos
@@ -1678,5 +1730,90 @@ onMounted(async () => {
   border: 1px solid color-mix(in srgb, var(--oferta) 35%, transparent);
   box-shadow: none;
   font-family: var(--font-precio);
+}
+/* ── Escaneá y ahorrá ── */
+.scan-banner { padding: 0 4px; }
+.scan-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  transition: transform var(--dur-media) var(--ease-rebote), box-shadow 0.2s ease;
+}
+.scan-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-modal); }
+.scan-card:active { transform: scale(0.98); }
+.scan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.scan-title { font-size: 19px; font-weight: 700; line-height: 1.15; color: var(--text-primary); }
+.scan-sub { font-size: 12px; line-height: 1.35; color: var(--text-secondary); }
+.scan-cta {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accion);
+  color: var(--accion-sobre);
+  font-size: 12px; font-weight: 700;
+}
+.scan-visual {
+  position: relative;
+  flex-shrink: 0;
+  width: 92px; height: 70px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  overflow: hidden;
+}
+.scan-barras { width: 100%; height: 100%; display: block; fill: var(--text-primary); opacity: 0.85; }
+.scan-esquina {
+  position: absolute;
+  width: 12px; height: 12px;
+  border: 2.5px solid var(--accion-texto);
+}
+.scan-esquina--ti { top: 5px; left: 5px; border-right: 0; border-bottom: 0; border-top-left-radius: 5px; }
+.scan-esquina--td { top: 5px; right: 5px; border-left: 0; border-bottom: 0; border-top-right-radius: 5px; }
+.scan-esquina--bi { bottom: 5px; left: 5px; border-right: 0; border-top: 0; border-bottom-left-radius: 5px; }
+.scan-esquina--bd { bottom: 5px; right: 5px; border-left: 0; border-top: 0; border-bottom-right-radius: 5px; }
+.scan-laser {
+  position: absolute;
+  left: 8px; right: 8px;
+  top: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accion);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accion) 70%, transparent);
+  animation: scan-laser 2.4s var(--ease-entrada, ease-in-out) infinite alternate;
+}
+@keyframes scan-laser {
+  from { transform: translateY(0); }
+  to   { transform: translateY(44px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-laser { animation: none; top: 34px; }
+}
+
+/* Ícono de escanear dentro del buscador del inicio */
+.search-scan {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--accion-texto) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accion-texto) 25%, transparent);
+  color: var(--accion-texto);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.search-scan:hover {
+  background: color-mix(in srgb, var(--accion-texto) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accion-texto) 40%, transparent);
 }
 </style>
