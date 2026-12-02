@@ -150,12 +150,20 @@
             v-for="opt in sortOptions"
             :key="opt.value"
             class="sort-chip"
-            :class="{ active: sortBy === opt.value }"
-            @click="sortBy = opt.value"
+            :class="{ active: criterios.includes(opt.value) }"
+            :aria-pressed="criterios.includes(opt.value)"
+            @click="alternarCriterio(opt.value)"
           >
+            <span v-if="criterios.length > 1 && criterios.includes(opt.value)" class="sort-chip-orden">{{ criterios.indexOf(opt.value) + 1 }}</span>
             {{ opt.label }}
           </button>
         </div>
+        <p class="sort-ayuda">
+          <template v-if="ubicacionEstado === 'buscando'">Buscando tu ubicación…</template>
+          <template v-else-if="ubicacionEstado === 'error'">No pudimos obtener tu ubicación: activala para ordenar por cercanía.</template>
+          <template v-else-if="criterios.length > 1">Ordenado por {{ etiquetaCriterio(criterios[0]) }} y, si empatan, por {{ etiquetaCriterio(criterios[1]) }}.</template>
+          <template v-else>Tocá un segundo criterio para desempatar (por ejemplo, Precio y después Cercanía).</template>
+        </p>
       </div>
 
       <!-- LISTA DE PRODUCTOS -->
@@ -194,6 +202,7 @@
               v-for="producto in grupo"
               :key="producto.id_prod"
               v-revelar
+              :distancia="distanciaDe(producto)"
               :product="producto"
               :comparacion="grupo.length > 1 ? {
                 esMasBarato: producto.es_mas_barato,
@@ -214,6 +223,7 @@
           v-for="(producto, index) in productosOrdenados"
           :key="producto.id_prod"
           v-revelar="index"
+          :distancia="distanciaDe(producto)"
           :product="producto"
           :class="'stagger-' + Math.min(index + 4, 8)"
           @compare="agregarAComparacion"
@@ -305,6 +315,8 @@ interface ComparacionItem extends Producto {
 interface Comercio {
   id_comer: string
   nombre_comer: string
+  lat?: number | null
+  lng?: number | null
 }
 
 // ─── Config ───
@@ -317,7 +329,10 @@ const { precioEfectivo, cargarOfertas } = useOfertas()
 const loading = ref(true)
 const productos = ref<Producto[]>([])
 const comparacion = ref<ComparacionItem[]>([])
-const sortBy = ref('nombre')
+// Orden combinable: criterio principal y, si empatan, uno secundario
+const criterios = ref<string[]>(['nombre'])
+// "Nombre" de entrada no cuenta como elección: el primer toque lo reemplaza
+const ordenPorDefecto = ref(true)
 const searchQuery = ref('')
 const searchQueryTrim = computed(() => searchQuery.value.trim())
 const searchFocused = ref(false)
@@ -347,7 +362,122 @@ const sortOptions = [
   { label: 'Comercio', value: 'comercio' },
   { label: 'Categoría', value: 'categoria' },
   { label: 'Marca', value: 'marca' },
+  { label: '📍 Cercanía', value: 'cercania' },
 ]
+
+function etiquetaCriterio(v: string) {
+  const o = sortOptions.find(x => x.value === v)
+  return (o?.label || v).replace('📍 ', '').toLowerCase()
+}
+
+// Tocar un chip: lo agrega como siguiente criterio (máximo 2); tocarlo de nuevo lo saca
+function alternarCriterio(valor: string) {
+  if (ordenPorDefecto.value) {
+    ordenPorDefecto.value = false
+    if (valor !== 'nombre') {
+      criterios.value = [valor]
+      if (valor === 'cercania') asegurarUbicacion()
+      return
+    }
+  }
+  const actual = [...criterios.value]
+  const i = actual.indexOf(valor)
+  if (i >= 0) {
+    actual.splice(i, 1)
+  } else {
+    // Precio ↓ y Precio ↑ son excluyentes
+    const opuesto = valor === 'precio_asc' ? 'precio_desc' : valor === 'precio_desc' ? 'precio_asc' : ''
+    const j = opuesto ? actual.indexOf(opuesto) : -1
+    if (j >= 0) actual.splice(j, 1, valor)
+    else if (actual.length >= 2) actual.splice(1, 1, valor)
+    else actual.push(valor)
+  }
+  if (!actual.length) {
+    actual.push('nombre')
+    ordenPorDefecto.value = true
+  }
+  criterios.value = actual
+  if (criterios.value.includes('cercania')) asegurarUbicacion()
+}
+
+// ─── Cercanía (distancia al comercio con Haversine) ───
+const ubicacion = ref<{ lat: number; lng: number } | null>(null)
+const ubicacionEstado = ref<'' | 'buscando' | 'error'>('')
+
+function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function asegurarUbicacion() {
+  if (ubicacion.value) return
+  try {
+    const guardada = JSON.parse(localStorage.getItem('comparapp_user_location') || 'null')
+    if (guardada && typeof guardada.lat === 'number' && typeof guardada.lng === 'number') {
+      ubicacion.value = guardada
+      return
+    }
+  } catch {}
+  if (!('geolocation' in navigator)) { ubicacionEstado.value = 'error'; return }
+  ubicacionEstado.value = 'buscando'
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      ubicacion.value = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+      try { localStorage.setItem('comparapp_user_location', JSON.stringify(ubicacion.value)) } catch {}
+      ubicacionEstado.value = ''
+    },
+    () => { ubicacionEstado.value = 'error' },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 }
+  )
+}
+
+const coordsPorComercio = computed(() => {
+  const m = new Map<string, { lat: number; lng: number }>()
+  for (const c of comercios.value) {
+    if (c.lat !== null && c.lat !== undefined && c.lng !== null && c.lng !== undefined) {
+      m.set(c.nombre_comer, { lat: Number(c.lat), lng: Number(c.lng) })
+    }
+  }
+  return m
+})
+
+// km hasta el comercio del producto, o null si falta la ubicación de alguno
+function distanciaDe(p: Producto): number | null {
+  if (!ubicacion.value) return null
+  const c = coordsPorComercio.value.get(p.comercio_prod)
+  if (!c) return null
+  return haversine(ubicacion.value.lat, ubicacion.value.lng, c.lat, c.lng)
+}
+
+function fechaMs(p: Producto) {
+  return p.fecha_prod ? new Date(p.fecha_prod).getTime() : 0
+}
+
+function compararPor(criterio: string, a: Producto, b: Producto): number {
+  switch (criterio) {
+    case 'nombre': return a.nombre_prod.localeCompare(b.nombre_prod, 'es')
+    case 'precio_asc': return precioEfectivo(a) - precioEfectivo(b)
+    case 'precio_desc': return precioEfectivo(b) - precioEfectivo(a)
+    case 'fecha': return fechaMs(b) - fechaMs(a)  // más reciente primero
+    case 'comercio': return (a.comercio_prod || '').localeCompare(b.comercio_prod || '', 'es')
+    case 'categoria': return (a.cate_prod || '').localeCompare(b.cate_prod || '', 'es')
+    case 'marca': return (a.marca_prod || '').localeCompare(b.marca_prod || '', 'es')
+    case 'cercania': return (distanciaDe(a) ?? Infinity) - (distanciaDe(b) ?? Infinity)
+    default: return 0
+  }
+}
+
+function compararCombinado(a: Producto, b: Producto): number {
+  for (const c of criterios.value) {
+    const r = compararPor(c, a, b)
+    if (r !== 0 && !Number.isNaN(r)) return r
+  }
+  return a.nombre_prod.localeCompare(b.nombre_prod, 'es')
+}
 
 // ─── API helper con prefix correcto ───
 async function api<T>(endpoint: string, opts?: any): Promise<T> {
@@ -363,18 +493,21 @@ const productosAgrupadosPorNombre = computed(() => {
   if (searchQuery.value.length < minChars || productos.value.length === 0) return null
 
   const grupos: Record<string, Producto[]> = {}
-  for (const p of productos.value) {
+  // Recorre la lista ya ordenada: los grupos aparecen en el orden elegido
+  for (const p of productosOrdenados.value) {
     const key = p.nombre_prod
     if (!grupos[key]) grupos[key] = []
     grupos[key].push({ ...p })
   }
 
-  // Ordena y recalcula mejor/peor precio con el precio efectivo (oferta incluida)
+  // Recalcula mejor/peor precio con el precio efectivo (oferta incluida);
+  // el orden dentro del grupo es el elegido por el usuario
   for (const key in grupos) {
-    const g = grupos[key].sort((a, b) => precioEfectivo(a) - precioEfectivo(b))
+    const g = grupos[key]
     if (g.length > 1) {
-      const min = precioEfectivo(g[0])
-      const max = precioEfectivo(g[g.length - 1])
+      const precios = g.map(p => precioEfectivo(p))
+      const min = Math.min(...precios)
+      const max = Math.max(...precios)
       for (const p of g as any[]) {
         const pe = precioEfectivo(p)
         p.es_mas_barato = pe === min
@@ -416,35 +549,9 @@ const gruposConCompetencia = computed(() => {
 })
 
 const productosOrdenados = computed(() => {
-  const list = [...productos.value]
-  switch (sortBy.value) {
-    case 'nombre':
-      return list.sort((a, b) => a.nombre_prod.localeCompare(b.nombre_prod, 'es'))
-    case 'precio_asc':
-      return list.sort((a, b) => precioEfectivo(a) - precioEfectivo(b))
-    case 'precio_desc':
-      return list.sort((a, b) => precioEfectivo(b) - precioEfectivo(a))
-    case 'fecha':
-      return list.sort((a, b) => {
-        const dateA = a.fecha_prod ? new Date(a.fecha_prod).getTime() : 0
-        const dateB = b.fecha_prod ? new Date(b.fecha_prod).getTime() : 0
-        return dateB - dateA
-      })
-    case 'comercio':
-      return list.sort((a, b) => a.comercio_prod.localeCompare(b.comercio_prod, 'es') || a.nombre_prod.localeCompare(b.nombre_prod, 'es'))
-    case 'categoria':
-      return list.sort((a, b) => a.cate_prod.localeCompare(b.cate_prod, 'es') || a.nombre_prod.localeCompare(b.nombre_prod, 'es'))
-    case 'marca':
-      return list.sort((a, b) => a.marca_prod.localeCompare(b.marca_prod, 'es') || a.nombre_prod.localeCompare(b.nombre_prod, 'es'))
-    case 'fecha':
-      return list.sort((a, b) => {
-        const dA = a.fecha_prod ? new Date(a.fecha_prod).getTime() : 0
-        const dB = b.fecha_prod ? new Date(b.fecha_prod).getTime() : 0
-        return dB - dA  // más reciente primero
-      })
-    default:
-      return list
-  }
+  // Depende de la ubicación para "Cercanía"
+  void ubicacion.value
+  return [...productos.value].sort(compararCombinado)
 })
 
 // ─── Debounce para búsqueda ───
@@ -1347,4 +1454,28 @@ onMounted(async () => {
     padding: 2rem;
   }
 }
+
+/* Orden combinable */
+.sort-chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+.sort-chip-orden {
+  display: inline-grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: var(--accion-sobre);
+  color: var(--accion);
+}
+.sort-ayuda {
+  margin: 0.6rem 0 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* El menú inferior es fijo: dejar lugar para que no tape la última tarjeta */
+.page-content { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
+/* La barra "N para comparar" va encima del menú inferior, no detrás */
+.compare-float { bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
 </style>

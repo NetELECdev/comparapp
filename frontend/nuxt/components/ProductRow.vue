@@ -45,6 +45,7 @@
         <span v-if="product.cantidad_prod" class="row-meta">{{ product.cantidad_prod }} {{ product.unidad_prod }}</span>
         <span v-if="totalComercios > 1" class="row-meta">{{ totalComercios }} comercios</span>
         <span v-else-if="totalComercios === 1" class="row-meta">Único</span>
+        <span v-if="distancia !== null && distancia !== undefined" class="row-meta row-distancia">📍 {{ formatoDistancia(distancia) }}</span>
         <span v-if="product.fecha_prod" class="row-meta row-fecha">{{ formatDate(product.fecha_prod) }}</span>
       </div>
     </div>
@@ -72,7 +73,12 @@ import { computed, onMounted, ref } from 'vue'
 const props = defineProps<{
   product: any
   comparacion?: ComparacionData
+  distancia?: number | null
 }>()
+
+function formatoDistancia(km: number) {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1).replace('.', ',')} km`
+}
 
 // Foto que vuela al boton "Comparar" del menu inferior
 const imgRef = ref<HTMLImageElement | null>(null)
