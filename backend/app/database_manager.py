@@ -845,6 +845,7 @@ class DatabaseManager:
                 self.supabase.table('search_history')\
                     .delete()\
                     .eq('user_id', user_id)\
+                    .neq('search_type', 'ean')\
                     .lt('created_at', fecha_limite)\
                     .execute()
             except Exception:
@@ -855,6 +856,7 @@ class DatabaseManager:
                 count_res = self.supabase.table('search_history')\
                     .select('id, created_at')\
                     .eq('user_id', user_id)\
+                    .neq('search_type', 'ean')\
                     .order('created_at', desc=False)\
                     .execute()
                 registros = count_res.data or []
@@ -887,6 +889,45 @@ class DatabaseManager:
             self.supabase.table('search_history').insert(data).execute()
         except Exception as e:
             print(f"Error saving search history: {e}")
+
+    # Escaneos recientes por proceso: el buscador del frontend a veces pide el
+    # mismo código dos veces seguidas (escáner + watch con debounce) y no
+    # queremos contar el escaneo doble.
+    _escaneos_recientes: Dict[str, float] = {}
+    VENTANA_DEDUPE_ESCANEO_S = 10
+
+    def registrar_escaneo(self, ean: Optional[str], comercios_count: int) -> None:
+        """
+        Registra un escaneo de código de barras en search_history con
+        search_type='ean' y results_count = cuántos comercios lo tienen.
+        Se guarda también sin sesión (user_id NULL) y no entra en la purga
+        de 30 días / 50 registros de save_search_history: es la medición de
+        qué códigos faltan cargar.
+        """
+        if not ean:
+            return
+        try:
+            user_id = self.current_user.get('id') if self.is_user_logged_in() else None
+            clave = f"{user_id or 'anon'}:{ean}"
+            ahora = time.time()
+            recientes = DatabaseManager._escaneos_recientes
+            ultimo = recientes.get(clave)
+            if ultimo and ahora - ultimo < self.VENTANA_DEDUPE_ESCANEO_S:
+                return
+            recientes[clave] = ahora
+            if len(recientes) > 2000:
+                for k in [k for k, t in recientes.items() if ahora - t >= self.VENTANA_DEDUPE_ESCANEO_S]:
+                    recientes.pop(k, None)
+            data = {
+                'search_term': ean,
+                'search_type': 'ean',
+                'results_count': int(comercios_count or 0),
+            }
+            if user_id:
+                data['user_id'] = user_id
+            self.supabase.table('search_history').insert(data).execute()
+        except Exception as e:
+            print(f"Error registrando escaneo: {e}")
             
     def search_productos_by_precio(self, precio_min: float = None, precio_max: float = None, 
                                   search_term: str = "", solo_activos: bool = True) -> List[Dict]:

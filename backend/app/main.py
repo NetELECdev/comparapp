@@ -31,6 +31,7 @@ except ImportError:
 # Importar los modulos locales
 from database_manager import DatabaseManager, LIMITE_PRODUCTOS_PLAN_FREE
 from supabase_config import SupabaseConfig
+from ean_utils import normalizar_ean, variantes_ean
 
 
 # ---------------------------------------------------
@@ -636,11 +637,12 @@ def search_products_comparison(
         }
 
         # Buscar productos que coincidan.
-        # Si el término es un EAN (12-13 dígitos, como lo manda el escáner de
-        # código de barras), buscamos por ean_prod exacto. Si no, búsqueda de
-        # texto por nombre/marca/categoría, como siempre.
+        # Si el término es un código de barras (8, 12, 13 o 14 dígitos: EAN-8,
+        # UPC-A, EAN-13, GTIN-14), buscamos por ean_prod en todas sus formas
+        # (ver ean_utils). Si no, búsqueda de texto por nombre/marca/categoría.
         q_limpio = q.strip()
-        es_ean = bool(re.fullmatch(r"\d{12,13}", q_limpio))
+        variantes = variantes_ean(q_limpio)
+        es_ean = bool(variantes)
 
         url = f"{rest_url}/producto"
         params = {
@@ -649,7 +651,7 @@ def search_products_comparison(
             "limit": limit
         }
         if es_ean:
-            params["ean_prod"] = f"eq.{q_limpio}"
+            params["ean_prod"] = f"in.({','.join(variantes)})"
         else:
             params["or"] = f"(nombre_prod.ilike.*{q}*,marca_prod.ilike.*{q}*,cate_prod.ilike.*{q}*)"
 
@@ -693,11 +695,19 @@ def search_products_comparison(
                 p['precio_min_grupo'] = float(p['precio_prod'])
                 p['precio_max_grupo'] = float(p['precio_prod'])
 
-        db.save_search_history(
-            search_term=q,
-            search_type='general',
-            results_count=len(productos)
-        )
+        if es_ean:
+            # Cada escaneo se registra (también sin sesión) con cuántos
+            # comercios lo tienen: así se sabe qué códigos falta cargar.
+            db.registrar_escaneo(
+                ean=normalizar_ean(q_limpio),
+                comercios_count=len({p.get('comercio_prod') for p in productos})
+            )
+        else:
+            db.save_search_history(
+                search_term=q,
+                search_type='general',
+                results_count=len(productos)
+            )
 
         return {
             "count": len(productos),
@@ -988,9 +998,9 @@ def set_imagen_producto(
     nombre = prod.get("nombre_prod") or ""
 
     try:
-        if ean and re.fullmatch(r"\d{12,13}", ean):
+        if variantes_ean(ean):
             res = db.supabase.table("producto").update({"imagen_prod": imagen_url})\
-                .eq("ean_prod", ean).eq("activo_prod", True).execute()
+                .in_("ean_prod", variantes_ean(ean)).eq("activo_prod", True).execute()
         else:
             res = db.supabase.table("producto").update({"imagen_prod": imagen_url})\
                 .ilike("nombre_prod", nombre).eq("activo_prod", True).execute()
@@ -3395,7 +3405,7 @@ async def importar_productos(
         s = (s or "").strip()
         if not s or "e+" in s.lower():
             return None
-        return s if re.fullmatch(r"\d{12,13}", s) else None
+        return normalizar_ean(s)  # 8/12/13/14 dígitos, en forma canónica
 
     # 4) Productos que YA tiene el comercio (para decidir update vs create)
     existentes = db.supabase.table("producto")\
@@ -3404,7 +3414,7 @@ async def importar_productos(
         .eq("activo_prod", True).limit(5000).execute()
     por_ean, por_nombre, tiene_ean = {}, {}, {}
     for p in (existentes.data or []):
-        e = (p.get("ean_prod") or "").strip()
+        e = normalizar_ean(p.get("ean_prod")) or ""
         pid = p["id_prod"]
         if e:
             por_ean[e] = pid
@@ -3584,7 +3594,7 @@ async def preview_import_productos(
         s = (s or "").strip()
         if not s or "e+" in s.lower():   # descarta notación científica (EAN roto por Excel)
             return None
-        return s if re.fullmatch(r"\d{12,13}", s) else None
+        return normalizar_ean(s)  # 8/12/13/14 dígitos, en forma canónica
 
     # 4) Productos que YA tiene el comercio (para clasificar)
     existentes = db.supabase.table("producto")\
@@ -3593,7 +3603,7 @@ async def preview_import_productos(
         .eq("activo_prod", True).limit(5000).execute()
     por_ean, por_nombre = {}, {}
     for p in (existentes.data or []):
-        e = (p.get("ean_prod") or "").strip()
+        e = normalizar_ean(p.get("ean_prod")) or ""
         if e:
             por_ean[e] = p["id_prod"]
         n = norm_nombre(p.get("nombre_prod"))
@@ -3734,7 +3744,7 @@ async def backfill_ean_productos(
         s = (s or "").strip()
         if not s or "e+" in s.lower():
             return None
-        return s if re.fullmatch(r"\d{12,13}", s) else None
+        return normalizar_ean(s)  # 8/12/13/14 dígitos, en forma canónica
 
     # 4) Mapa nombre_normalizado -> EAN (desde el CSV). Primera aparición gana.
     ean_por_nombre = {}

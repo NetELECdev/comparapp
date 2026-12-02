@@ -45,20 +45,26 @@ let stream: MediaStream | null = null
 let rafId: number | null = null
 let html5qr: any = null
 
-// Validación EAN-13 / EAN-8 (dígito verificador). Igual que en CodigosPendientes.
+// Validación GTIN (dígito verificador) para EAN-8, UPC-A (12), EAN-13 y
+// GTIN-14. Los pesos 3,1,3,1... se cuentan desde el dígito de la derecha,
+// así sirve para cualquier largo.
 function eanValido(code: string): boolean {
   const s = (code || '').trim()
   if (!/^\d+$/.test(s)) return false
-  if (s.length !== 13 && s.length !== 8) return false
+  if (![8, 12, 13, 14].includes(s.length)) return false
   const digits = s.split('').map(Number)
   const check = digits.pop() as number
-  const empiezaEn3 = s.length === 8
   let suma = 0
-  digits.forEach((d, i) => {
-    const peso = (i % 2 === 0) ? (empiezaEn3 ? 3 : 1) : (empiezaEn3 ? 1 : 3)
-    suma += d * peso
-  })
+  digits.reverse().forEach((d, i) => { suma += d * (i % 2 === 0 ? 3 : 1) })
   return ((10 - (suma % 10)) % 10) === check
+}
+
+// Forma canónica, igual que backend/app/ean_utils.py: UPC-A de 12 dígitos
+// lleva un 0 adelante y un GTIN-14 que empieza con 0 pasa a 13.
+function eanCanonico(code: string): string {
+  if (code.length === 12) return '0' + code
+  if (code.length === 14 && code.startsWith('0')) return code.slice(1)
+  return code
 }
 
 function cargarHtml5Qrcode(): Promise<any> {
@@ -87,7 +93,12 @@ async function iniciar() {
 
 async function iniciarNativo() {
   // @ts-ignore
-  const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8'] })
+  const buscados = ['ean_13', 'ean_8', 'upc_a', 'itf']
+  // @ts-ignore
+  const soportados: string[] = await window.BarcodeDetector.getSupportedFormats?.() ?? buscados
+  const formats = buscados.filter(f => soportados.includes(f))
+  // @ts-ignore
+  const detector = new window.BarcodeDetector({ formats: formats.length ? formats : ['ean_13', 'ean_8'] })
   stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
   const video = videoRef.value!
   video.srcObject = stream
@@ -111,7 +122,7 @@ async function iniciarLibreria() {
   const Html5Qrcode = await cargarHtml5Qrcode()
   const formatos = (window as any).Html5QrcodeSupportedFormats
   html5qr = new Html5Qrcode('eb-scanner-region', {
-    formatsToSupport: formatos ? [formatos.EAN_13, formatos.EAN_8] : undefined,
+    formatsToSupport: formatos ? [formatos.EAN_13, formatos.EAN_8, formatos.UPC_A, formatos.ITF] : undefined,
     verbose: false,
   })
   await html5qr.start(
@@ -128,7 +139,7 @@ function onCodigoDetectado(raw: string) {
     scannerError.value = 'Código leído inválido, probá de nuevo.'
     return  // seguimos escaneando
   }
-  emit('detectado', code)
+  emit('detectado', eanCanonico(code))
   cerrar()
 }
 
