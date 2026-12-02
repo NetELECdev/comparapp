@@ -155,6 +155,34 @@ def get_db() -> DatabaseManager:
     # abre una conexión HTTP nueva en cada llamada.
     return DatabaseManager()
 
+def curar_id_usuario(db: DatabaseManager, id_fila: Optional[str], id_auth: Optional[str]) -> Optional[str]:
+    """
+    Devuelve el id que hay que usar para esta persona y, si hace falta, "cura" la fila.
+
+    Caso: la fila de 'users' se encontró por email pero tiene un id_user distinto al
+    de la identidad de Auth con la que entró. Si ese id viejo ya NO existe en
+    auth.users (fila huérfana), todo lo que se guarde con él rompe las FK que apuntan
+    a auth.users (ej. lista_compra_user_id_fkey). En ese caso se le pasa a la fila el
+    id real de Auth. Si el id viejo sí existe en Auth (es otra cuenta válida), no se toca.
+    """
+    if not id_fila or not id_auth or id_fila == id_auth:
+        return id_fila or id_auth
+    try:
+        db.supabase.auth.admin.get_user_by_id(id_fila)
+        return id_fila  # el id viejo es una cuenta de Auth válida: se respeta
+    except Exception as e:
+        # Solo si Auth confirma que NO existe (404 user_not_found). Ante un error de
+        # red u otro, no tocar nada: renombrar una cuenta válida sería peor.
+        if getattr(e, "status", None) != 404 and "not found" not in str(e).lower():
+            return id_fila
+    try:
+        db.supabase.table("users").update({"id_user": id_auth}).eq("id_user", id_fila).execute()
+        print(f"🩹 Fila de users curada: {id_fila} → {id_auth}")
+        return id_auth
+    except Exception as e:
+        print(f"⚠️ No se pudo curar el id de users {id_fila} → {id_auth}: {e}")
+        return id_fila
+
 def set_user_from_token(db: DatabaseManager, authorization: Optional[str]):
     """Extrae el token Bearer y establece el usuario actual en db."""
     if authorization and authorization.startswith("Bearer "):
@@ -189,7 +217,8 @@ def set_user_from_token(db: DatabaseManager, authorization: Optional[str]):
                         if row.get("activo_user") is False:
                             return
                         # Normalizar el id al de la fila real en 'users', no al de esta identidad de Auth
-                        user_data["id"] = row.get("id_user", user.user.id)
+                        # (curar_id_usuario corrige filas huérfanas cuyo id ya no existe en Auth)
+                        user_data["id"] = curar_id_usuario(db, row.get("id_user"), user.user.id)
                         user_data["rol_user"] = row.get("rol_user", "usuario")
                         user_data["id_comer"] = row.get("id_comer")
                         user_data["es_comercio_user"] = row.get("es_comercio_user", False)
@@ -438,7 +467,8 @@ def google_oauth_callback(
                 raise HTTPException(status_code=403, detail="Tu cuenta fue desactivada. Contactá al administrador.")
             # Ya existe — mantenemos el nombre que ya tenía en la BD,
             # no lo pisamos con el que mande Google en este login
-            user_data = existing.data[0]
+            user_data = dict(existing.data[0])
+            user_data["id_user"] = curar_id_usuario(db, user_data.get("id_user"), supabase_user_id)
             nombre_final = user_data.get("nombre_completo_user") or user_data.get("nombre_completo") or user_nombre
         else:
             # Crear nuevo usuario en tabla users
@@ -3061,7 +3091,7 @@ def register_comercio_google(
         fila_existente = db.supabase.table("users").select("*").eq("id_user", supabase_user_id).execute()
         if not fila_existente.data:
             fila_existente = db.supabase.table("users").select("*").eq("email_user", user_email).execute()
-        id_user_real = fila_existente.data[0]["id_user"] if fila_existente.data else supabase_user_id
+        id_user_real = curar_id_usuario(db, fila_existente.data[0]["id_user"], supabase_user_id) if fila_existente.data else supabase_user_id
 
         # Verificar que ese comercio no tenga ya un dueño verificado QUE NO SEA este mismo usuario
         existente = db.supabase.table("users") \
