@@ -36,7 +36,7 @@
 
         <!-- Info principal -->
         <div class="detalle-info">
-          <span class="detalle-categoria">{{ producto.cate_prod }}</span>
+          <span v-if="producto.cate_prod" class="detalle-categoria">{{ producto.cate_prod }}</span>
           <h2 class="detalle-nombre">{{ producto.nombre_prod }}</h2>
           <p class="detalle-marca">{{ producto.marca_prod }}</p>
 
@@ -47,6 +47,7 @@
             </template>
             <NumeroOdometro v-else class="detalle-precio" signo="$" :valor="producto.precio_prod" />
             <span class="detalle-unidad">{{ producto.cantidad_prod }} {{ producto.unidad_prod }}</span>
+            <span v-if="precioUnidadActual" class="detalle-por-unidad">{{ formatoPorUnidad(precioUnidadActual) }}</span>
             <!-- Badge variacion 30d -->
             <span
               v-if="historial?.variacion_30d !== null && historial?.variacion_30d !== undefined"
@@ -71,8 +72,8 @@
             {{ producto.comercio_prod }}
           </p>
 
-          <p v-if="producto.describe_prod" class="detalle-descripcion">
-            {{ producto.describe_prod }}
+          <p v-if="descripcionVisible" class="detalle-descripcion">
+            {{ descripcionVisible }}
           </p>
         </div>
 
@@ -82,7 +83,7 @@
           <span>Buscando comparacion...</span>
         </div>
 
-        <div v-else-if="mismoNombre && mismoNombre.sin_datos_recientes" class="same-name-sin-datos">
+        <div v-else-if="mismoNombre && mismoNombre.sin_datos_recientes && (mismoNombre.count_total_sin_filtro || 0) > 1" class="same-name-sin-datos">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>
           </svg>
@@ -140,10 +141,20 @@
             </div>
           </div>
         </div>
+
+        <!-- Un solo comercio: una línea simple en vez de cajas vacías -->
+        <p v-else class="solo-comercio">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>
+          </svg>
+          <span>
+            Solo lo encontramos en <strong>{{ producto.comercio_prod }}</strong><template v-if="producto.fecha_prod"> · precio del {{ formatFechaNumerica(producto.fecha_prod) }}</template><template v-if="precioUnidadActual"> · {{ formatoPorUnidad(precioUnidadActual) }}</template>
+          </span>
+        </p>
         <!-- FIN COMPARACION POR PROVEEDOR -->
 
         <!-- HISTORIAL DE PRECIOS -->
-        <div class="historial-section">
+        <div v-if="hayHistorial" class="historial-section">
           <div class="historial-header-row">
             <div class="historial-header">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -187,8 +198,8 @@
             <!-- Stats rapidas -->
             <div class="historial-stats">
               <div class="hstat-item">
-                <span class="hstat-label">Actual</span>
-                <span class="hstat-value precio-actual">${{ formatPrice(historial.precio_actual) }}</span>
+                <span class="hstat-label">{{ ofertaDetalle ? 'Hoy (oferta)' : 'Actual' }}</span>
+                <span class="hstat-value precio-actual" :class="{ 'precio-oferta-hoy': ofertaDetalle }">${{ formatPrice(precioHoy) }}</span>
               </div>
               <div v-if="historial.precio_7d !== null && historial.precio_7d !== undefined" class="hstat-item">
                 <span class="hstat-label">Hace 7d</span>
@@ -212,12 +223,12 @@
 
             <!-- Stats: Mercado actual vs Histórico de este producto -->
             <div class="stats-grid">
-              <div class="stat-card stat-mercado-min">
+              <div v-if="hayComercios" class="stat-card stat-mercado-min">
                 <span class="stat-card-label">Mín. mercado</span>
                 <span class="stat-card-value">${{ formatPrice(preciosMercado.min) }}</span>
                 <span v-if="preciosMercado.count > 1" class="stat-card-meta">{{ preciosMercado.count }} comercios</span>
               </div>
-              <div class="stat-card stat-mercado-max">
+              <div v-if="hayComercios" class="stat-card stat-mercado-max">
                 <span class="stat-card-label">Máx. mercado</span>
                 <span class="stat-card-value">${{ formatPrice(preciosMercado.max) }}</span>
                 <span v-if="preciosMercado.count > 1" class="stat-card-meta">{{ preciosMercado.count }} comercios</span>
@@ -248,8 +259,8 @@
                 <!-- Defs -->
                 <defs>
                   <linearGradient id="grad-historial" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" :stop-color="colorLinea" stop-opacity="0.2"/>
-                    <stop offset="100%" :stop-color="colorLinea" stop-opacity="0"/>
+                    <stop offset="0%" :style="{ stopColor: colorLinea }" stop-opacity="0.2"/>
+                    <stop offset="100%" :style="{ stopColor: colorLinea }" stop-opacity="0"/>
                   </linearGradient>
                 </defs>
 
@@ -262,7 +273,7 @@
                     :y1="g.y"
                     :x2="CHART_W - PAD_X"
                     :y2="g.y"
-                    stroke="rgba(255,255,255,0.07)"
+                    style="stroke: var(--border-subtle)"
                     stroke-width="1"
                     stroke-dasharray="3 4"
                   />
@@ -275,7 +286,7 @@
                 <path
                   :d="linePath"
                   fill="none"
-                  :stroke="colorLinea"
+                  :style="{ stroke: colorLinea }"
                   stroke-width="1.75"
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -283,34 +294,34 @@
 
                 <!-- Punto mínimo (verde) -->
                 <g v-if="puntoMin">
-                  <circle :cx="puntoMin.x" :cy="puntoMin.y" r="4" fill="#34d399" />
-                  <circle :cx="puntoMin.x" :cy="puntoMin.y" r="7" fill="#34d399" fill-opacity="0.15" />
+                  <circle :cx="puntoMin.x" :cy="puntoMin.y" r="4" style="fill: var(--barato)" />
+                  <circle :cx="puntoMin.x" :cy="puntoMin.y" r="7" style="fill: var(--barato)" fill-opacity="0.15" />
                 </g>
 
                 <!-- Punto máximo (rojo) -->
                 <g v-if="puntoMax">
-                  <circle :cx="puntoMax.x" :cy="puntoMax.y" r="4" fill="#fb7185" />
-                  <circle :cx="puntoMax.x" :cy="puntoMax.y" r="7" fill="#fb7185" fill-opacity="0.15" />
+                  <circle :cx="puntoMax.x" :cy="puntoMax.y" r="4" style="fill: var(--caro)" />
+                  <circle :cx="puntoMax.x" :cy="puntoMax.y" r="7" style="fill: var(--caro)" fill-opacity="0.15" />
                 </g>
 
                 <!-- Punto actual (dorado) — encima de todo -->
-                <circle :cx="puntoActual.x" :cy="puntoActual.y" r="10" fill="#e8c4a0" fill-opacity="0.12" />
-                <circle :cx="puntoActual.x" :cy="puntoActual.y" r="4.5" fill="#e8c4a0" />
+                <circle :cx="puntoActual.x" :cy="puntoActual.y" r="10" style="fill: var(--accion)" fill-opacity="0.12" />
+                <circle :cx="puntoActual.x" :cy="puntoActual.y" r="4.5" style="fill: var(--accion)" />
                 <circle :cx="puntoActual.x" :cy="puntoActual.y" r="2" fill="#fff" fill-opacity="0.8" />
               </svg>
 
               <!-- Leyenda de puntos -->
               <div class="grafico-leyenda">
                 <span v-if="puntoMin" class="gl-item gl-min">
-                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#34d399"/></svg>
+                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" style="fill: var(--barato)"/></svg>
                   Mín · {{ formatFechaCorta(puntoMin.fecha) }}
                 </span>
                 <span v-if="puntoMax" class="gl-item gl-max">
-                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#fb7185"/></svg>
+                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" style="fill: var(--caro)"/></svg>
                   Máx · {{ formatFechaCorta(puntoMax.fecha) }}
                 </span>
                 <span class="gl-item gl-actual">
-                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#e8c4a0"/></svg>
+                  <svg width="7" height="7" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" style="fill: var(--accion)"/></svg>
                   Hoy
                 </span>
               </div>
@@ -326,6 +337,39 @@
         </div>
         <!-- FIN HISTORIAL -->
 
+        <!-- SIMILARES: otros del mismo tipo, del más barato al más caro por kg/L -->
+        <section ref="similaresRef" class="similares-section" aria-label="Productos similares">
+          <div class="similares-header">
+            <h3 class="similares-titulo titulo-display">Similares <em>{{ baseSimilares ? `por ${baseSimilares}` : 'por precio' }}</em></h3>
+            <NuxtLink v-if="palabraClave" :to="`/productos?q=${encodeURIComponent(palabraClave)}`" class="similares-ver-todos">Ver todos</NuxtLink>
+          </div>
+
+          <div v-if="loadingSimilares" class="historial-loading">
+            <div class="loading-spinner-sm" />
+            <span>Buscando similares...</span>
+          </div>
+          <p v-else-if="similares.length <= 1" class="similares-vacio">Todavía no encontramos productos parecidos para comparar.</p>
+          <ol v-else class="similares-lista">
+            <li
+              v-for="(s, i) in similares"
+              :key="s.id_prod"
+              class="similar-item"
+              :class="{ 'es-este': s.id_prod === producto.id_prod, 'es-mejor': i === 0 && !!s.porUnidad }"
+              @click="s.id_prod !== producto.id_prod && irADetalle(s.id_prod)"
+            >
+              <span class="similar-pos">{{ i + 1 }}</span>
+              <div class="similar-info">
+                <span class="similar-nombre">{{ s.nombre_prod }}</span>
+                <span class="similar-meta">{{ s.comercio_prod }}<template v-if="s.id_prod === producto.id_prod"> · este</template></span>
+              </div>
+              <div class="similar-precios">
+                <span class="similar-unidad">{{ s.porUnidad ? formatoPorUnidad(s.porUnidad) : 'sin tamaño' }}</span>
+                <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}</span>
+              </div>
+            </li>
+          </ol>
+        </section>
+
         <!-- Acciones -->
         <div class="detalle-acciones">
           <div class="quantity-selector">
@@ -340,17 +384,8 @@
             </button>
           </div>
 
-          <button
-            class="compare-btn-detalle"
-            :class="{ added: wasAdded }"
-            @click="agregarAComparacion"
-            :disabled="wasAdded"
-          >
-            <span v-if="wasAdded">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-              Agregado
-            </span>
-            <span v-else>
+          <button class="compare-btn-detalle" @click="irASimilares">
+            <span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>
               </svg>
@@ -360,8 +395,7 @@
 
           <button
             class="add-list-btn-detalle"
-            :disabled="precioDesactualizado"
-            :title="precioDesactualizado ? `Precio sin actualizar hace ${diasDesdeActualizacion} días — no se puede agregar a la lista` : 'Agregar a una lista de compras'"
+            title="Agregar a una lista de compras"
             @click="abrirSelectorLista"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -375,7 +409,7 @@
 
         <!-- Aviso de precio desactualizado -->
         <p v-if="precioDesactualizado" class="precio-desactualizado-aviso">
-          ⚠️ Precio sin actualizar hace {{ diasDesdeActualizacion }} días. Puede no estar disponible en el comercio.
+          ⚠️ Precio sin actualizar hace {{ diasDesdeActualizacion }} días. Puede haber cambiado en el comercio; si lo agregás a una lista, se marca como precio viejo.
           <NuxtLink :to="`/productos/${producto.id_prod}/historial`" class="ver-historico-link">Ver histórico de precios</NuxtLink>
         </p>
       </div>
@@ -523,7 +557,6 @@ const producto = ref<Producto | null>(null)
 const historial = ref<Historial | null>(null)
 const mismoNombre = ref<SameNameResponse | null>(null)
 const cantidad = ref(1)
-const wasAdded = ref(false)
 
 // ─── Limitación temporal: agregar a lista solo si el precio es reciente ────
 const LIMITE_DIAS_PRECIO = 7
@@ -557,7 +590,6 @@ function getToken() {
 }
 
 async function abrirSelectorLista() {
-  if (precioDesactualizado.value) return
   mostrarSelectorLista.value = true
   mensajeListaError.value = ''
   loadingListas.value = true
@@ -640,8 +672,8 @@ const PAD_X = 8
 const PAD_Y = 14
 
 const colorLinea = computed(() => {
-  if (!historial.value?.variacion_30d) return '#e8c4a0'
-  return historial.value.variacion_30d > 0 ? '#fb7185' : '#34d399'
+  if (!historial.value?.variacion_30d) return 'var(--accion)'
+  return historial.value.variacion_30d > 0 ? 'var(--caro)' : 'var(--barato)'
 })
 
 const puntosGrafico = computed((): Array<{x: number, y: number, precio: number, fecha: string}> => {
@@ -764,28 +796,111 @@ async function irADetalle(id: string) {
   await navigateTo(`/productos/${id}`)
 }
 
-// Foto que vuela al boton "Comparar" del menu inferior
 const imgDetalleRef = ref<HTMLImageElement | null>(null)
-const { volar } = useVueloComparar()
-
-function agregarAComparacion() {
-  if (!producto.value) return
-  const item = { ...producto.value, cantidad: cantidad.value }
-  const stored = localStorage.getItem('comparapp_comparacion')
-  let comparacion: any[] = []
-  try { comparacion = stored ? JSON.parse(stored) : [] } catch {}
-  const existente = comparacion.find((p: any) => p.id_prod === item.id_prod)
-  if (existente) existente.cantidad = item.cantidad
-  else comparacion.push(item)
-  localStorage.setItem('comparapp_comparacion', JSON.stringify(comparacion))
-  volar(imgDetalleRef.value)
-  wasAdded.value = true
-  setTimeout(() => { wasAdded.value = false; cantidad.value = 1 }, 2000)
-}
 
 // ─── Oferta vigente ───────────────────────────────────────────
 const { ofertaDe, precioEfectivo, pctOferta, finOferta, cargarOfertas } = useOfertas()
 const ofertaDetalle = computed(() => ofertaDe(producto.value))
+
+// Precio que se paga hoy (con oferta si hay) y su precio por kg/L/m
+const { porUnidad, formatoPorUnidad, tamanoBase } = usePrecioUnidad()
+const precioHoy = computed(() =>
+  ofertaDetalle.value ? Number(ofertaDetalle.value.precio_oferta) : Number(producto.value?.precio_prod || 0)
+)
+const precioUnidadActual = computed(() => producto.value ? porUnidad(producto.value, precioHoy.value) : null)
+
+// Notas internas de carga ("Cargado desde flyer…") no se muestran
+const descripcionVisible = computed(() => {
+  const d = (producto.value?.describe_prod || '').trim()
+  return d && !/^cargado desde/i.test(d) ? d : ''
+})
+
+// ¿Hay datos para comparar?
+const hayComercios = computed(() => (mismoNombre.value?.results?.length || 0) > 1)
+const hayHistorial = computed(() => {
+  const serie = historial.value?.serie || []
+  return new Set(serie.map(p => Number(p.precio))).size >= 2
+})
+
+function formatFechaNumerica(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+  } catch { return '' }
+}
+
+// ─── Similares (mismo tipo de producto, ordenados por precio/kg) ──────
+interface Similar {
+  id_prod: string
+  nombre_prod: string
+  comercio_prod: string
+  precio: number
+  enOferta: boolean
+  porUnidad: ReturnType<typeof porUnidad>
+}
+const similares = ref<Similar[]>([])
+const loadingSimilares = ref(false)
+const similaresRef = ref<HTMLElement | null>(null)
+
+// Primera palabra con sentido del nombre: "Yerba", "Aceite", "Leche"…
+const palabraClave = computed(() => {
+  const palabras = (producto.value?.nombre_prod || '')
+    .split(/\s+/)
+    .map(w => w.replace(/[^\p{L}]/gu, ''))
+    .filter(w => w.length >= 3)
+  return palabras[0] || ''
+})
+const baseSimilares = computed(() => (producto.value ? tamanoBase(producto.value)?.base : null) || null)
+
+async function cargarSimilares() {
+  if (!producto.value || !palabraClave.value) return
+  loadingSimilares.value = true
+  try {
+    const res = await api<{ results: any[] }>(`/products/search?q=${encodeURIComponent(palabraClave.value)}&limit=60`)
+    const base = baseSimilares.value
+    const lista: Similar[] = (res.results || [])
+      .filter(p => p.activo_prod !== false)
+      .map(p => {
+        const precio = precioEfectivo(p)
+        return {
+          id_prod: p.id_prod,
+          nombre_prod: p.nombre_prod,
+          comercio_prod: p.comercio_prod,
+          precio,
+          enOferta: !!ofertaDe(p),
+          porUnidad: porUnidad(p, precio),
+        }
+      })
+      // misma unidad base que este producto (no mezclar kg con litros)
+      .filter(s => !base || !s.porUnidad || s.porUnidad.base === base)
+    if (!lista.some(s => s.id_prod === producto.value!.id_prod)) {
+      lista.push({
+        id_prod: producto.value.id_prod,
+        nombre_prod: producto.value.nombre_prod,
+        comercio_prod: producto.value.comercio_prod,
+        precio: precioHoy.value,
+        enOferta: !!ofertaDetalle.value,
+        porUnidad: precioUnidadActual.value,
+      })
+    }
+    // primero los que tienen precio por kg (de menor a mayor), al final los que no
+    lista.sort((a, b) => {
+      if (a.porUnidad && b.porUnidad) return a.porUnidad.valor - b.porUnidad.valor
+      if (a.porUnidad) return -1
+      if (b.porUnidad) return 1
+      return a.precio - b.precio
+    })
+    similares.value = lista.slice(0, 10)
+  } catch (err) {
+    console.error('Sin similares:', err)
+    similares.value = []
+  } finally {
+    loadingSimilares.value = false
+  }
+}
+
+function irASimilares() {
+  similaresRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 // ─── Carga de datos ───────────────────────────────────────────
 
@@ -815,6 +930,9 @@ onMounted(async () => {
     } finally {
       loadingHistorial.value = false
     }
+
+    // Similares por precio/kg (no bloquea)
+    cargarSimilares()
 
     // Cargar comparacion por proveedor (mismo nombre)
     mismoNombreLoading.value = true
@@ -1402,4 +1520,111 @@ onMounted(async () => {
   border-color: color-mix(in srgb, var(--barato) 35%, transparent);
   color: var(--barato);
 }
+
+/* ══ Detalle rediseñado (dic 2026) ══ */
+.detalle-por-unidad {
+  font-family: var(--font-precio);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: var(--surface-2);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+/* Un solo comercio: una línea simple */
+.solo-comercio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.solo-comercio svg { flex-shrink: 0; margin-top: 2px; }
+.solo-comercio strong { color: var(--text-primary); font-weight: 600; }
+
+.precio-oferta-hoy { color: var(--oferta) !important; }
+
+/* Similares por precio/kg */
+.similares-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  scroll-margin-top: 1rem;
+}
+.similares-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.similares-titulo { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-primary); }
+.similares-ver-todos {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accion-texto);
+  text-decoration: none;
+}
+.similares-vacio { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+.similares-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.similar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform var(--dur-rapida) var(--ease-rebote), border-color 0.2s ease;
+}
+.similar-item:hover { border-color: var(--border-subtle); }
+.similar-item:active { transform: scale(0.985); }
+.similar-item.es-este {
+  cursor: default;
+  border-color: var(--border-focus);
+  background: color-mix(in srgb, var(--accion) 8%, var(--surface-2));
+}
+.similar-item.es-mejor .similar-unidad { color: var(--barato); font-weight: 600; }
+.similar-pos {
+  width: 1.5rem;
+  flex-shrink: 0;
+  font-family: var(--font-precio);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+.similar-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.similar-nombre {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.similar-meta { font-size: 0.72rem; color: var(--text-muted); }
+.similar-precios { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.similar-unidad {
+  font-family: var(--font-precio);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+.similar-precio {
+  font-family: var(--font-precio);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.similar-precio.es-oferta { color: var(--oferta); }
 </style>
