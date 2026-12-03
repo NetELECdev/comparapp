@@ -46,7 +46,7 @@
               <span class="detalle-precio-tachado">${{ formatPrice(producto.precio_prod) }}</span>
             </template>
             <NumeroOdometro v-else class="detalle-precio" signo="$" :valor="producto.precio_prod" />
-            <span class="detalle-unidad">{{ producto.cantidad_prod }} {{ producto.unidad_prod }}</span>
+            <span class="detalle-unidad">x {{ tamanoTexto(producto) || `${producto.cantidad_prod} ${producto.unidad_prod}` }}</span>
             <span v-if="precioUnidadActual" class="detalle-por-unidad">{{ formatoPorUnidad(precioUnidadActual) }}</span>
             <!-- Badge variacion 30d -->
             <span
@@ -364,7 +364,7 @@
               </div>
               <div class="similar-precios">
                 <span class="similar-unidad">{{ s.porUnidad ? formatoPorUnidad(s.porUnidad) : 'sin tamaño' }}</span>
-                <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}</span>
+                <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}<template v-if="s.tamano"> x {{ s.tamano }}</template></span>
               </div>
             </li>
           </ol>
@@ -803,7 +803,7 @@ const { ofertaDe, precioEfectivo, pctOferta, finOferta, cargarOfertas } = useOfe
 const ofertaDetalle = computed(() => ofertaDe(producto.value))
 
 // Precio que se paga hoy (con oferta si hay) y su precio por kg/L/m
-const { porUnidad, formatoPorUnidad, tamanoBase } = usePrecioUnidad()
+const { porUnidad, formatoPorUnidad, tamanoBase, tamanoTexto } = usePrecioUnidad()
 const precioHoy = computed(() =>
   ofertaDetalle.value ? Number(ofertaDetalle.value.precio_oferta) : Number(producto.value?.precio_prod || 0)
 )
@@ -836,6 +836,7 @@ interface Similar {
   precio: number
   enOferta: boolean
   porUnidad: ReturnType<typeof porUnidad>
+  tamano: string
 }
 const similares = ref<Similar[]>([])
 const loadingSimilares = ref(false)
@@ -868,6 +869,7 @@ async function cargarSimilares() {
           precio,
           enOferta: !!ofertaDe(p),
           porUnidad: porUnidad(p, precio),
+          tamano: tamanoTexto(p),
         }
       })
       // misma unidad base que este producto (no mezclar kg con litros)
@@ -880,6 +882,7 @@ async function cargarSimilares() {
         precio: precioHoy.value,
         enOferta: !!ofertaDetalle.value,
         porUnidad: precioUnidadActual.value,
+        tamano: tamanoTexto(producto.value),
       })
     }
     // primero los que tienen precio por kg (de menor a mayor), al final los que no

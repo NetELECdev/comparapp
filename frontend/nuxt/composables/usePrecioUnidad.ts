@@ -63,6 +63,16 @@ export function tamanoBase(p: ProductoTamano): { cantidad: number; base: BaseUni
   return null
 }
 
+/** Tamaño corto para mostrar: "500 g", "1 kg", "1,5 L", "750 ml". '' si no se sabe. */
+export function tamanoTexto(p: ProductoTamano): string {
+  const t = tamanoBase(p)
+  if (!t) return ''
+  const num = (n: number) => Number(n.toFixed(2)).toLocaleString('es-AR')
+  if (t.base === 'kg') return t.cantidad < 1 ? `${num(t.cantidad * 1000)} g` : `${num(t.cantidad)} kg`
+  if (t.base === 'L') return t.cantidad < 1 ? `${num(t.cantidad * 1000)} ml` : `${num(t.cantidad)} L`
+  return t.cantidad < 1 ? `${num(t.cantidad * 100)} cm` : `${num(t.cantidad)} m`
+}
+
 export function usePrecioUnidad() {
   function porUnidad(p: ProductoTamano, precio: number | string | null | undefined): PrecioUnidad | null {
     const pr = Number(precio)
@@ -77,5 +87,5 @@ export function usePrecioUnidad() {
     return `$${pu.valor.toLocaleString('es-AR')}/${pu.base}`
   }
 
-  return { porUnidad, formatoPorUnidad, tamanoBase }
+  return { porUnidad, formatoPorUnidad, tamanoBase, tamanoTexto }
 }
