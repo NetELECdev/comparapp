@@ -124,6 +124,9 @@ app.include_router(images_router)
 from routers.ingesta_router import router as ingesta_router
 app.include_router(ingesta_router)
 
+from routers.escaneo_router import router as escaneo_router
+app.include_router(escaneo_router)
+
 # Instancia usada solo para tareas de arranque/apagado del servidor
 # (ver shutdown_event más abajo). NO se usa para atender requests —
 # cada request recibe su propia instancia vía get_db(), justamente
@@ -860,17 +863,39 @@ def get_same_name_products(
     """
     try:
         # Obtener el producto para saber su nombre
-        product = db.supabase.table('producto')            .select('nombre_prod, precio_prod, comercio_prod, fecha_prod')            .eq('id_prod', product_id)            .eq('activo_prod', True)            .limit(1)            .execute()
+        product = db.supabase.table('producto')            .select('nombre_prod, precio_prod, comercio_prod, fecha_prod, ean_prod')            .eq('id_prod', product_id)            .eq('activo_prod', True)            .limit(1)            .execute()
 
         if not product.data:
             raise HTTPException(status_code=404, detail="Producto no encontrado")
 
         nombre = product.data[0]['nombre_prod']
 
-        # Buscar todos los productos con ese nombre
-        result = db.supabase.table('producto')            .select('*')            .ilike('nombre_prod', nombre)            .eq('activo_prod', True)            .order('precio_prod', desc=False)            .execute()
+        # Primero el mismo código de barras (el mismo producto aunque cada
+        # comercio lo haya nombrado distinto); si con el código no aparece
+        # ningún otro comercio, se compara por nombre como antes.
+        productos = []
+        comparado_por = 'nombre'
+        variantes = variantes_ean(product.data[0].get('ean_prod'))
+        if variantes:
+            por_ean = db.supabase.table('producto').select('*')                .in_('ean_prod', variantes).eq('activo_prod', True)                .order('precio_prod', desc=False).execute()
+            if len(por_ean.data or []) > 1:
+                productos = por_ean.data
+                comparado_por = 'ean'
+        if not productos:
+            result = db.supabase.table('producto')            .select('*')            .ilike('nombre_prod', nombre)            .eq('activo_prod', True)            .order('precio_prod', desc=False)            .execute()
+            productos = result.data or []
 
-        productos = result.data or []
+        # El detalle muestra "Precios actualizados en los últimos N días":
+        # N es la antigüedad real del precio más viejo de la comparación
+        # (antes decía 7 sin filtrar nada).
+        edades = []
+        for p in productos:
+            try:
+                f = datetime.fromisoformat(str(p.get('fecha_prod')).replace('Z', '+00:00'))
+                edades.append((datetime.now(f.tzinfo) - f).days)
+            except Exception:
+                pass
+        limite_dias = max(1, max(edades)) if edades else None
 
         # Calcular stats y enriquecer
         if len(productos) > 0:
@@ -893,6 +918,9 @@ def get_same_name_products(
         return {
             "nombre": nombre,
             "count": len(productos),
+            "comparado_por": comparado_por,
+            "limite_dias": limite_dias,
+            "sin_datos_recientes": False,
             "stats": {
                 "min": min_p,
                 "max": max_p,

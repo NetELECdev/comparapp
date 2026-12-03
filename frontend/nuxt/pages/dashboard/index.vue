@@ -508,7 +508,7 @@ const busquedaDash = ref('')
 const escanerAbierto = ref(false)
 function onEanEscaneado(ean: string) {
   escanerAbierto.value = false
-  navigateTo(`/productos?q=${encodeURIComponent(ean)}`)
+  navigateTo(`/escanear/${encodeURIComponent(ean)}`)
 }
 
 function irABusqueda() {
