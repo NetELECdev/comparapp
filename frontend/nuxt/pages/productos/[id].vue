@@ -61,7 +61,7 @@
           </div>
 
           <p v-if="ofertaDetalle" class="detalle-oferta">
-            🔥 Oferta -{{ pctOferta(producto) }}% · válida hasta el {{ finOferta(ofertaDetalle) }}<span v-if="ofertaDetalle.condicion_oferta"> · {{ ofertaDetalle.condicion_oferta }}</span>
+            🔥 Oferta {{ producto.comercio_prod }} −{{ pctOferta(producto) }}% · válida hasta el {{ finOferta(ofertaDetalle) }}<span v-if="ofertaDetalle.condicion_oferta"> · {{ ofertaDetalle.condicion_oferta }}</span>
           </p>
 
           <p class="detalle-comercio">
@@ -358,12 +358,17 @@
               @click="s.rol !== 'este' && irADetalle(s.id_prod)"
             >
               <div class="similar-info">
-                <span class="similar-rol">{{ s.rol === 'mejor' ? 'Más barato' : s.rol === 'este' ? 'Este producto' : 'Más caro' }}</span>
+                <span class="similar-etiquetas">
+                  <span class="similar-rol">{{ s.rol === 'mejor' ? 'Más barato' : s.rol === 'este' ? 'Este producto' : 'Más caro' }}</span>
+                  <!-- La oferta lleva su propia etiqueta: no es lo mismo que "más barato" -->
+                  <span v-if="s.enOferta" class="similar-oferta">Oferta {{ s.comercio_prod }} −{{ s.pctOferta }}%</span>
+                </span>
                 <span class="similar-nombre">{{ s.nombre_prod }}</span>
                 <span class="similar-meta">{{ s.comercio_prod }}</span>
               </div>
               <div class="similar-precios">
                 <!-- Arriba: el precio tal como lo vende el comercio -->
+                <s v-if="s.enOferta && s.precioNormal" class="similar-tachado">${{ formatPrice(s.precioNormal) }}</s>
                 <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}<small v-if="s.tamano"> x {{ s.tamano }}</small></span>
                 <!-- Abajo: precio por kg/L para comparar -->
                 <span class="similar-unidad">{{ s.porUnidad ? formatoPorUnidad(s.porUnidad) : 'sin tamaño' }}</span>
@@ -837,6 +842,8 @@ interface Similar {
   comercio_prod: string
   precio: number
   enOferta: boolean
+  precioNormal: number
+  pctOferta: number
   porUnidad: ReturnType<typeof porUnidad>
   tamano: string
   rol?: 'mejor' | 'este' | 'caro'
@@ -871,6 +878,8 @@ async function cargarSimilares() {
           comercio_prod: p.comercio_prod,
           precio,
           enOferta: !!ofertaDe(p),
+          precioNormal: Number(p.precio_prod),
+          pctOferta: ofertaDe(p) ? pctOferta(p) : 0,
           porUnidad: porUnidad(p, precio),
           tamano: tamanoTexto(p),
         }
@@ -884,6 +893,8 @@ async function cargarSimilares() {
         comercio_prod: producto.value.comercio_prod,
         precio: precioHoy.value,
         enOferta: !!ofertaDetalle.value,
+        precioNormal: Number(producto.value.precio_prod),
+        pctOferta: ofertaDetalle.value ? pctOferta(producto.value) : 0,
         porUnidad: precioUnidadActual.value,
         tamano: tamanoTexto(producto.value),
       })
@@ -1651,4 +1662,21 @@ onMounted(async () => {
 .similar-item.es-mejor .similar-rol { color: var(--barato); }
 .similar-item.es-caro .similar-rol { color: var(--caro); }
 .similar-precio.es-oferta { color: var(--oferta); }
+
+/* Oferta vs. más barato: etiquetas distintas */
+.similar-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.similar-oferta {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  color: var(--oferta);
+  background: var(--oferta-dim);
+  line-height: 1.3;
+}
+.similar-tachado {
+  font-family: var(--font-precio);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
 </style>
