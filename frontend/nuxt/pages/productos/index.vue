@@ -87,7 +87,14 @@
           </button>
 
           <div v-if="comercioMenuOpen" class="comercio-dropdown-overlay" @click="comercioMenuOpen = false" />
-          <div v-if="comercioMenuOpen" class="comercio-dropdown">
+          <div v-if="comercioMenuOpen" class="comercio-dropdown" role="listbox" aria-label="Comercios">
+            <button
+              class="comercio-dropdown-item"
+              :class="{ active: !comercioActivo }"
+              @click="seleccionarComercio('')"
+            >
+              Todos los comercios
+            </button>
             <button
               v-for="c in comercios"
               :key="c.id_comer"
@@ -972,9 +979,18 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.15rem;
   z-index: 60;
+  box-shadow: var(--shadow-modal);
+  overscroll-behavior: contain;
 }
 
 .comercio-dropdown-item {
+  /* Sin esto, en una lista con scroll los botones se achican y los textos se pisan */
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.3;
+  min-height: 2.5rem;
   text-align: left;
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
@@ -984,9 +1000,7 @@ onMounted(async () => {
   font-size: 0.88rem;
   font-family: inherit;
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .comercio-dropdown-item:hover {
@@ -994,9 +1008,17 @@ onMounted(async () => {
 }
 
 .comercio-dropdown-item.active {
-  background: var(--border-glow);
-  color: var(--bg-card);
+  background: var(--accion-dim);
+  color: var(--text-primary);
   font-weight: 600;
+}
+.comercio-dropdown-item.active::before {
+  content: '';
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accion);
 }
 
 .comercio-dropdown-empty {
