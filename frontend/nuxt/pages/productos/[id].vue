@@ -414,6 +414,57 @@
           </button>
         </div>
 
+        <!-- Alerta de precio: "Avisame si baja" -->
+        <div class="alerta-detalle">
+          <!-- Ya hay una alerta activa para este producto -->
+          <div v-if="miAlerta && !editandoAlerta" class="alerta-activa">
+            <span class="alerta-activa-texto">
+              🔔 Te avisamos si baja a <strong>${{ formatPrice(miAlerta.precio_objetivo) }}</strong> o menos
+            </span>
+            <span class="alerta-activa-acciones">
+              <button class="alerta-link" @click="abrirFormAlerta">Cambiar</button>
+              <button class="alerta-link alerta-link--quitar" :disabled="guardandoAlerta" @click="quitarAlerta">Quitar</button>
+            </span>
+          </div>
+
+          <!-- Formulario para elegir el precio -->
+          <form v-else-if="editandoAlerta" class="alerta-form-detalle" @submit.prevent="guardarAlerta">
+            <label class="alerta-form-label" for="precio-alerta">Avisame cuando cueste</label>
+            <div class="alerta-form-fila">
+              <span class="alerta-form-signo">$</span>
+              <input
+                id="precio-alerta"
+                v-model.number="precioAlerta"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="any"
+                class="alerta-form-input"
+              />
+              <span class="alerta-form-sufijo">o menos</span>
+            </div>
+            <div class="alerta-form-botones">
+              <button type="submit" class="alerta-btn-guardar" :disabled="guardandoAlerta">
+                {{ guardandoAlerta ? 'Guardando...' : 'Guardar alerta' }}
+              </button>
+              <button type="button" class="alerta-btn-cancelar" @click="editandoAlerta = false">Cancelar</button>
+            </div>
+          </form>
+
+          <!-- Botón inicial -->
+          <button v-else class="alerta-btn-abrir" @click="abrirFormAlerta">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+            Avisame si baja
+          </button>
+
+          <p v-if="alertaMensaje" class="alerta-mensaje" :class="`alerta-mensaje--${alertaMensaje.tipo}`">
+            {{ alertaMensaje.texto }}
+            <NuxtLink v-if="alertaMensaje.tipo === 'ok'" to="/alertas" class="alerta-link">Ver mis alertas</NuxtLink>
+          </p>
+        </div>
+
         <!-- Aviso de precio desactualizado -->
         <p v-if="precioDesactualizado" class="precio-desactualizado-aviso">
           ⚠️ Precio sin actualizar hace {{ diasDesdeActualizacion }} días. Puede haber cambiado en el comercio; si lo agregás a una lista, se marca como precio viejo.
@@ -659,6 +710,92 @@ async function crearYAgregar() {
   } catch (err) {
     console.error('Error creando lista:', err)
     mensajeListaError.value = 'No se pudo crear la lista'
+  }
+}
+
+// ─── Alerta de precio ("Avisame si baja") ──────────────────────
+// Una alerta vale para este producto en este comercio. El backend la marca
+// como cumplida cuando el precio se actualiza a precio_objetivo o menos.
+interface AlertaPrecio { id: string; id_prod: string; precio_objetivo: number; notificada: boolean }
+
+const miAlerta = ref<AlertaPrecio | null>(null)
+const editandoAlerta = ref(false)
+const precioAlerta = ref<number | null>(null)
+const guardandoAlerta = ref(false)
+const alertaMensaje = ref<{ texto: string; tipo: 'ok' | 'error' } | null>(null)
+
+async function cargarMiAlerta(idProd: string) {
+  const token = getToken()
+  if (!token) return
+  try {
+    const res = await api<{ results: AlertaPrecio[] }>('/alertas', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    miAlerta.value = (res.results || []).find(a => a.id_prod === idProd) || null
+  } catch (err) {
+    console.error('No se pudieron cargar las alertas:', err)
+  }
+}
+
+function abrirFormAlerta() {
+  if (!producto.value) return
+  if (!getToken()) { navigateTo('/login'); return }
+  alertaMensaje.value = null
+  const actual = parseFloat(producto.value.precio_prod) || 0
+  // Sugerimos 10% menos que el precio actual (o el objetivo que ya tenía)
+  precioAlerta.value = miAlerta.value
+    ? Number(miAlerta.value.precio_objetivo)
+    : Math.max(1, Math.round(actual * 0.9))
+  editandoAlerta.value = true
+}
+
+async function guardarAlerta() {
+  if (!producto.value) return
+  const objetivo = Number(precioAlerta.value)
+  const actual = parseFloat(producto.value.precio_prod) || 0
+  if (!objetivo || objetivo <= 0) {
+    alertaMensaje.value = { texto: 'Poné un precio mayor a $0.', tipo: 'error' }
+    return
+  }
+  if (actual && objetivo >= actual) {
+    alertaMensaje.value = { texto: `Tiene que ser menos que el precio actual ($${formatPrice(actual)}).`, tipo: 'error' }
+    return
+  }
+  guardandoAlerta.value = true
+  alertaMensaje.value = null
+  try {
+    const res = await api<{ data: AlertaPrecio }>('/alertas', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${getToken()}` },
+      body: { id_prod: producto.value.id_prod, precio_objetivo: objetivo }
+    })
+    miAlerta.value = res.data
+    editandoAlerta.value = false
+    alertaMensaje.value = { texto: 'Listo, te avisamos si baja.', tipo: 'ok' }
+  } catch (err: any) {
+    console.error('Error guardando alerta:', err)
+    if (err?.status === 401 || err?.statusCode === 401) { navigateTo('/login'); return }
+    alertaMensaje.value = { texto: 'No se pudo guardar la alerta. Probá de nuevo.', tipo: 'error' }
+  } finally {
+    guardandoAlerta.value = false
+  }
+}
+
+async function quitarAlerta() {
+  if (!miAlerta.value) return
+  guardandoAlerta.value = true
+  alertaMensaje.value = null
+  try {
+    await api(`/alertas/${miAlerta.value.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` }
+    })
+    miAlerta.value = null
+  } catch (err) {
+    console.error('Error quitando alerta:', err)
+    alertaMensaje.value = { texto: 'No se pudo quitar la alerta.', tipo: 'error' }
+  } finally {
+    guardandoAlerta.value = false
   }
 }
 
@@ -957,6 +1094,9 @@ onMounted(async () => {
 
     // Similares por precio/kg (no bloquea)
     cargarSimilares()
+
+    // ¿Ya tiene una alerta para este producto? (no bloquea)
+    cargarMiAlerta(id)
 
     // Cargar comparacion por proveedor (mismo nombre)
     mismoNombreLoading.value = true
@@ -1348,6 +1488,60 @@ onMounted(async () => {
 .add-list-btn-detalle:disabled {
   opacity: 0.4; cursor: not-allowed; transform: none;
 }
+
+/* ─── ALERTA DE PRECIO ─── */
+.alerta-detalle { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.alerta-btn-abrir {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.7rem 1.25rem;
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--accent-amber) 40%, transparent); border-radius: var(--radius-md);
+  color: var(--accent-amber); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease;
+}
+.alerta-btn-abrir:hover { background: color-mix(in srgb, var(--accent-amber) 18%, transparent); border-style: solid; }
+.alerta-activa {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.65rem 0.9rem;
+  background: color-mix(in srgb, var(--accent-amber) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent); border-radius: var(--radius-md);
+  color: var(--text-primary); font-size: 0.85rem;
+}
+.alerta-activa strong { color: var(--accent-amber); }
+.alerta-activa-acciones { display: flex; gap: 0.75rem; }
+.alerta-link {
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--accent-gold); font-size: 0.82rem; font-weight: 600; text-decoration: underline;
+}
+.alerta-link--quitar { color: var(--text-secondary); }
+.alerta-link:disabled { opacity: 0.5; cursor: default; }
+.alerta-form-detalle {
+  display: flex; flex-direction: column; gap: 0.6rem;
+  padding: 0.85rem 0.9rem;
+  background: var(--bg-input); border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
+  border-radius: var(--radius-md);
+}
+.alerta-form-label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 600; }
+.alerta-form-fila { display: flex; align-items: center; gap: 0.4rem; }
+.alerta-form-signo, .alerta-form-sufijo { color: var(--text-secondary); font-size: 0.9rem; }
+.alerta-form-input {
+  width: 8rem; padding: 0.5rem 0.6rem;
+  background: transparent; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 1rem; font-weight: 700;
+}
+.alerta-form-input:focus { outline: none; border-color: var(--accent-amber); }
+.alerta-form-botones { display: flex; gap: 0.5rem; }
+.alerta-btn-guardar {
+  flex: 1; padding: 0.6rem 1rem; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--accent-amber); border: none; color: #1a1306; font-weight: 700; font-size: 0.85rem;
+}
+.alerta-btn-guardar:disabled { opacity: 0.6; cursor: default; }
+.alerta-btn-cancelar {
+  padding: 0.6rem 1rem; border-radius: var(--radius-sm); cursor: pointer;
+  background: transparent; border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 0.85rem;
+}
+.alerta-mensaje { font-size: 0.8rem; margin: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.alerta-mensaje--ok { color: var(--barato); }
+.alerta-mensaje--error { color: var(--caro); }
 
 .precio-desactualizado-aviso {
   width: 100%;
