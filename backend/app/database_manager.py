@@ -224,8 +224,11 @@ class DatabaseManager:
             return False, "La contraseña debe tener al menos 6 caracteres", None
         
         try:
-            # 1️⃣ CREAR USUARIO EN SUPABASE AUTH (esto es lo que falta)
-            auth_response = self.supabase.auth.sign_up({
+            # 1️⃣ CREAR USUARIO EN SUPABASE AUTH
+            # En un cliente desechable: sign_up abre sesión y, sobre self.supabase
+            # (compartido, service role), le cambiaría el Authorization a todo el
+            # servidor — mismo problema que se corrigió en login (ver nuevo_cliente_auth)
+            auth_response = self.nuevo_cliente_auth().auth.sign_up({
                 "email": email,
                 "password": password,
                 "options": {
@@ -240,6 +243,11 @@ class DatabaseManager:
             
             # Usar el ID que generó Supabase Auth
             user_id = auth_response.user.id
+        except Exception as e:
+            success, error_message = self._handle_register_errors(e)
+            return success, error_message, None
+
+        try:
 
             # 1.5️⃣ SUBIR AVATAR SI EL USUARIO ELIGIÓ UNO (no bloquea el registro si falla)
             avatar_url = None
@@ -288,8 +296,14 @@ class DatabaseManager:
                 # Rollback: eliminar de Auth si falló la tabla
                 self.supabase.auth.admin.delete_user(user_id)
                 return False, "Error al crear usuario en la base de datos", None
-                
+
         except Exception as e:
+            # Si falló el insert en 'users', no dejar un usuario de Auth sin fila
+            # (eso es lo que después rompe las FK y el login)
+            try:
+                self.supabase.auth.admin.delete_user(user_id)
+            except Exception as rollback_err:
+                print(f"⚠️ Rollback de Auth falló para {user_id}: {rollback_err}")
             success, error_message = self._handle_register_errors(e)
             return success, error_message, None
             
@@ -338,12 +352,31 @@ class DatabaseManager:
             print(f"Error verificando usuario: {e}")
             return False, "Error verificando usuario"
 
+    @staticmethod
+    def nuevo_cliente_auth() -> Client:
+        """
+        Cliente de Supabase DESECHABLE para iniciar sesión con email/contraseña.
+
+        NUNCA hacer sign_in_with_password sobre self.supabase (el cliente
+        compartido con service role): supabase-py, al iniciar sesión, cambia el
+        header Authorization de ese cliente por el JWT del usuario. Desde ahí
+        TODAS las consultas del servidor (de cualquier persona) pasaban a correr
+        como ese usuario, con RLS, y además el cliente renovaba en segundo plano
+        el refresh token de esa persona, revocando el que tiene su navegador.
+        """
+        from supabase import ClientOptions as SyncClientOptions
+        return create_client(
+            SupabaseConfig.get_url(),
+            SupabaseConfig.get_anon_key(),
+            options=SyncClientOptions(auto_refresh_token=False, persist_session=False),
+        )
+
     def login_user(self, email: str, password: str) -> Tuple[bool, str, dict]:
         try:
             print(f"🔐 Intentando login para: {email}")
-            
-            # ✅ USAR EL MÉTODO NATIVO DE SUPABASE
-            auth_response = self.supabase.auth.sign_in_with_password({
+
+            # Cliente desechable (ver nuevo_cliente_auth)
+            auth_response = self.nuevo_cliente_auth().auth.sign_in_with_password({
                 "email": email,
                 "password": password
             })
@@ -359,7 +392,9 @@ class DatabaseManager:
                     "id": auth_response.user.id,
                     "email": auth_response.user.email,
                     "user_metadata": auth_response.user.user_metadata or {},
-                    "access_token": auth_response.session.access_token if hasattr(auth_response, 'session') else None
+                    "access_token": auth_response.session.access_token if auth_response.session else None,
+                    # El frontend lo usa para renovar la sesión cuando vence el access_token (1 h)
+                    "refresh_token": auth_response.session.refresh_token if auth_response.session else None
                 }
                 
                 # Combinar con datos de tu tabla personalizada

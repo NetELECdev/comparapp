@@ -4,15 +4,20 @@
  * Requiere: npm install @supabase/supabase-js (en frontend/nuxt/)
  */
 
-const SUPABASE_URL = 'https://fbsugjqjbltvvyywfsal.supabase.co'
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZic3VnanFqYmx0dnZ5eXdmc2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ3NTc5MDAsImV4cCI6MjA2MDMzMzkwMH0.WGPCnfur8MVDzW22WGF3n2K0Ai1xnVh0t0sK0MbYwoc'
+export const SUPABASE_URL = 'https://fbsugjqjbltvvyywfsal.supabase.co'
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZic3VnanFqYmx0dnZ5eXdmc2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDQ3NTc5MDAsImV4cCI6MjA2MDMzMzkwMH0.WGPCnfur8MVDzW22WGF3n2K0Ai1xnVh0t0sK0MbYwoc'
 
 let _client: any = null
 
 async function getClient() {
   if (!_client && import.meta.client) {
     const { createClient } = await import('@supabase/supabase-js')
-    _client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    // autoRefreshToken: false → la renovación del token la hace composables/useSesion.ts
+    // sobre comparapp_user. Si este cliente también renovara por su cuenta, Supabase
+    // rotaría el refresh token y el guardado en comparapp_user quedaría revocado.
+    _client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { autoRefreshToken: false }
+    })
   }
   return _client
 }

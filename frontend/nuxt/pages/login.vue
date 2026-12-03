@@ -124,6 +124,7 @@ interface LoginResponse {
       sub?: string
     }
     access_token?: string
+    refresh_token?: string
     id_user?: string
     email_user?: string
     nombre_completo_user?: string
@@ -208,6 +209,8 @@ async function login() {
         fecha_registro: response.user.fecha_registro_user || null,
         ultima_conexion: response.user.ultima_conexion_user || null,
         access_token: response.user.access_token || '',
+        // Para renovar la sesión sin volver a loguearse (ver composables/useSesion.ts)
+        refresh_token: response.user.refresh_token || '',
         _v: COMPARAPP_USER_VERSION
       }
 

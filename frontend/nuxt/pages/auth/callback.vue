@@ -84,7 +84,7 @@ const config = useRuntimeConfig()
 // que con email/password, y cualquier pantalla que lea user.es_comercio (en vez de
 // user.es_comercio_user) nunca lo detectaba como comercio — por eso el ícono de
 // "mis productos" no aparecía para quienes entran con Google.
-function mapBackendUser(raw: any, sessionUser: any, accessToken: string) {
+function mapBackendUser(raw: any, sessionUser: any, accessToken: string, refreshToken = '') {
   const meta = sessionUser?.user_metadata || {}
   return {
     id: raw?.id_user || raw?.id || sessionUser?.id || '',
@@ -98,6 +98,8 @@ function mapBackendUser(raw: any, sessionUser: any, accessToken: string) {
     comercio_verificado: raw?.comercio_verificado_user ?? raw?.comercio_verificado ?? false,
     id_comer: raw?.id_comer || null,
     access_token: accessToken,
+    // Para renovar la sesión sin volver a loguearse (ver composables/useSesion.ts)
+    refresh_token: refreshToken,
     _v: COMPARAPP_USER_VERSION
   }
 }
@@ -138,7 +140,7 @@ async function confirmarComercio() {
       }
     })
 
-    const userToSave = mapBackendUser(res.user, sessionGuardada.user, sessionGuardada.access_token)
+    const userToSave = mapBackendUser(res.user, sessionGuardada.user, sessionGuardada.access_token, sessionGuardada.refresh_token)
     localStorage.setItem('comparapp_user', JSON.stringify(userToSave))
 
     await navigateTo('/comercio-panel')
@@ -174,7 +176,7 @@ onMounted(async () => {
         }
       })
 
-      const userToSave = mapBackendUser(userData.user, session.user, session.access_token)
+      const userToSave = mapBackendUser(userData.user, session.user, session.access_token, session.refresh_token)
       localStorage.setItem('comparapp_user', JSON.stringify(userToSave))
 
       // Si ya es un comercio verificado, va directo a su panel — no preguntamos de nuevo
@@ -189,7 +191,7 @@ onMounted(async () => {
       }
     } catch (backendErr) {
       console.warn('Backend sync failed, using Supabase session directly')
-      const userToSave = mapBackendUser(null, session.user, session.access_token)
+      const userToSave = mapBackendUser(null, session.user, session.access_token, session.refresh_token)
       localStorage.setItem('comparapp_user', JSON.stringify(userToSave))
     }
 

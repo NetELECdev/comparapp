@@ -286,9 +286,12 @@ async def change_password(
         if not email_user:
             raise HTTPException(status_code=400, detail="Esta cuenta no tiene contraseña — usá Google para entrar.")
 
-        # Verificar la contraseña actual con un sign_in real
+        # Verificar la contraseña actual con un sign_in real, en un cliente
+        # desechable: hacerlo sobre db.supabase (compartido, service role) le
+        # cambiaba el Authorization a todo el servidor (ver nuevo_cliente_auth)
+        cliente_auth = db.nuevo_cliente_auth()
         try:
-            verificacion = db.supabase.auth.sign_in_with_password({
+            verificacion = cliente_auth.auth.sign_in_with_password({
                 "email": email_user,
                 "password": password_actual
             })
@@ -300,9 +303,9 @@ async def change_password(
                 raise HTTPException(status_code=401, detail="La contraseña actual es incorrecta")
             raise HTTPException(status_code=401, detail="No se pudo verificar tu contraseña actual")
 
-        # Cambiar la contraseña — usamos el cliente con el token activo del usuario
-        db.supabase.auth._headers = {**db.supabase.auth._headers, "Authorization": f"Bearer {token}"}
-        db.supabase.auth.update_user({"password": password_nueva})
+        # Cambiar la contraseña con la sesión recién abierta en el cliente desechable
+        # (antes se pisaba el header del cliente compartido con el token del usuario)
+        cliente_auth.auth.update_user({"password": password_nueva})
 
         return {"message": "Contraseña actualizada correctamente"}
     except HTTPException:
