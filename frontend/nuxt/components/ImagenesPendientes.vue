@@ -86,9 +86,13 @@
       <div v-if="bancoProducto" class="ip-banco-overlay" @click.self="cerrarBanco">
         <div class="ip-banco" role="dialog" aria-modal="true" aria-labelledby="ip-banco-titulo">
           <header class="ip-banco-head">
-            <div>
-              <h3 id="ip-banco-titulo">Elegir del banco</h3>
-              <p>Para <strong>{{ bancoProducto.nombre_prod }}</strong></p>
+            <div class="ip-banco-actual">
+              <img :src="thumb(bancoProducto)" alt="" />
+              <div>
+                <h3 id="ip-banco-titulo">Elegir del banco</h3>
+                <p><strong>{{ bancoProducto.nombre_prod }}</strong></p>
+                <p>{{ bancoProducto.imagen_prod ? 'Foto actual: la genérica de su categoría' : 'Todavía no tiene foto' }}</p>
+              </div>
             </div>
             <button type="button" class="ip-banco-cerrar" aria-label="Cerrar" @click="cerrarBanco">✕</button>
           </header>
@@ -104,6 +108,11 @@
             />
           </div>
 
+          <p class="ip-banco-ayuda">
+            1. Buscá y tocá la foto que querés. 2. Apretá <strong>Usar esta foto</strong>.
+            Reemplaza la foto de este producto (y del mismo producto en otros comercios). No se sube nada nuevo.
+          </p>
+
           <div class="ip-banco-cuerpo">
             <div v-if="bancoCargando" class="ip-banco-estado"><span class="ip-spinner" /></div>
             <p v-else-if="bancoError" class="ip-error">{{ bancoError }}</p>
@@ -117,16 +126,29 @@
                 :key="r.url"
                 type="button"
                 class="ip-banco-item"
-                :disabled="subiendoId !== null"
+                :class="{ elegida: bancoElegida === r.url }"
+                :aria-pressed="bancoElegida === r.url"
                 :title="r.nombre"
-                @click="elegirDelBanco(r.url)"
+                @click="bancoElegida = r.url"
               >
                 <img :src="r.url" :alt="r.nombre" loading="lazy" />
                 <span class="ip-banco-nombre">{{ r.nombre }}</span>
-                <span class="ip-banco-origen">{{ r.origen === 'bucket' ? 'Archivo' : 'En uso' }}</span>
+                <span class="ip-banco-origen">{{ r.origen === 'bucket' ? 'Archivo del banco' : 'Foto de otro producto' }}</span>
               </button>
             </div>
           </div>
+
+          <footer class="ip-banco-pie">
+            <button type="button" class="ip-banco-cancelar" @click="cerrarBanco">Cancelar</button>
+            <button
+              type="button"
+              class="ip-banco-usar"
+              :disabled="!bancoElegida || subiendoId !== null"
+              @click="elegirDelBanco(bancoElegida!)"
+            >
+              Usar esta foto
+            </button>
+          </footer>
         </div>
       </div>
     </Teleport>
@@ -255,6 +277,7 @@ const bancoProducto = ref<Producto | null>(null)
 const bancoQuery = ref('')
 const bancoResultados = ref<ResultadoBanco[]>([])
 const bancoCargando = ref(false)
+const bancoElegida = ref<string | null>(null)
 const bancoError = ref('')
 const bancoInput = ref<HTMLInputElement | null>(null)
 let bancoTimer: ReturnType<typeof setTimeout> | null = null
@@ -264,6 +287,7 @@ function abrirBanco(p: Producto) {
   bancoProducto.value = p
   bancoQuery.value = p.nombre_prod || ''
   bancoResultados.value = []
+  bancoElegida.value = null
   errorMsg.value = ''
   buscarBanco()
   nextTick(() => bancoInput.value?.focus())
@@ -290,7 +314,10 @@ async function buscarBanco() {
       headers: { Authorization: `Bearer ${getToken()}` },
       query: { q, limit: 40 },
     })
-    if (pedido === bancoPedido) bancoResultados.value = res.results || []
+    if (pedido === bancoPedido) {
+      bancoResultados.value = res.results || []
+      bancoElegida.value = null
+    }
   } catch (err: any) {
     if (pedido === bancoPedido) {
       bancoResultados.value = []
@@ -447,6 +474,36 @@ async function elegirDelBanco(url: string) {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
   padding: 1rem 1.1rem 0.6rem;
 }
+.ip-banco-actual { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.ip-banco-actual img {
+  width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+.ip-banco-ayuda {
+  margin: 0 1.1rem 0.75rem; font-size: 0.78rem; line-height: 1.45;
+  color: var(--text-secondary, #a1a1aa);
+}
+.ip-banco-item.elegida {
+  border-color: var(--accion, #e8c4a0);
+  box-shadow: 0 0 0 2px var(--accion, #e8c4a0);
+}
+.ip-banco-pie {
+  display: flex; justify-content: flex-end; gap: 0.6rem;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+}
+.ip-banco-cancelar {
+  padding: 0.6rem 1rem; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--text-secondary, #a1a1aa);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.15));
+  font-size: 0.85rem; font-weight: 600;
+}
+.ip-banco-usar {
+  padding: 0.6rem 1.1rem; border-radius: 10px; cursor: pointer; border: none;
+  background: var(--accion, #e8c4a0); color: var(--accion-sobre, #18181b);
+  font-size: 0.85rem; font-weight: 700;
+}
+.ip-banco-usar:disabled { opacity: 0.45; cursor: not-allowed; }
 .ip-banco-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
 .ip-banco-head p { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-secondary, #a1a1aa); }
 .ip-banco-cerrar {

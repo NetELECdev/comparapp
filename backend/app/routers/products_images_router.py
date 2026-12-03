@@ -413,5 +413,6 @@ def buscar_en_banco(
                 "url": it["url"], "nombre": it["nombre"], "origen": origen, "puntaje": pts,
             }
 
-    orden = sorted(resultados.values(), key=lambda r: (-r["puntaje"], r["nombre"].lower()))
+    # Ante el mismo puntaje, primero los archivos del bucket y despues las fotos en uso
+    orden = sorted(resultados.values(), key=lambda r: (-r["puntaje"], r["origen"] != "bucket", r["nombre"].lower()))
     return {"count": len(orden), "results": orden[:limit]}
