@@ -44,7 +44,20 @@
         </div>
         <div class="ip-info">
           <span class="ip-name">{{ p.nombre_prod }}</span>
-          <span class="ip-cat">{{ p.cate_prod }}</span>
+          <span v-if="detalle(p)" class="ip-detalle">{{ detalle(p) }}</span>
+          <span v-if="p.precio_prod" class="ip-precio">${{ formatoPrecio(p.precio_prod) }}</span>
+          <span v-if="p.comercio_prod" class="ip-cat">{{ p.comercio_prod }}</span>
+          <span v-if="p.ean_prod" class="ip-cat ip-ean">Código {{ p.ean_prod }}</span>
+          <span v-if="p.cate_prod" class="ip-cat">{{ p.cate_prod }}</span>
+          <button
+            v-if="flyers[p.id_prod]?.length"
+            type="button"
+            class="ip-flyer-btn"
+            @click="flyerProducto = p"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            Ver flyer
+          </button>
         </div>
         <label class="ip-upload" :class="{ disabled: subiendoId === p.id_prod }">
           <input
@@ -228,6 +241,34 @@
       </div>
     </Teleport>
 
+    <!-- Flyer del que se cargó el producto -->
+    <Teleport to="body">
+      <div v-if="flyerProducto" class="ip-banco-overlay" @click.self="flyerProducto = null">
+        <div class="ip-banco" role="dialog" aria-modal="true" aria-labelledby="ip-flyer-titulo">
+          <header class="ip-banco-head">
+            <div>
+              <h3 id="ip-flyer-titulo">Flyer de {{ flyerProducto.nombre_prod }}</h3>
+              <p>{{ [detalle(flyerProducto), flyerProducto.comercio_prod].filter(Boolean).join(' · ') }}</p>
+            </div>
+            <button type="button" class="ip-banco-cerrar" aria-label="Cerrar" @click="flyerProducto = null">✕</button>
+          </header>
+          <div class="ip-banco-cuerpo">
+            <figure v-for="f in flyers[flyerProducto.id_prod] || []" :key="f.imagen_url" class="ip-flyer">
+              <p class="ip-flyer-texto">Se leyó: <strong>{{ f.texto || 'sin texto' }}</strong></p>
+              <a :href="f.imagen_url" target="_blank" rel="noopener">
+                <img :src="f.imagen_url" alt="Flyer" loading="lazy" />
+              </a>
+              <figcaption>Tocá la imagen para verla en grande.</figcaption>
+            </figure>
+          </div>
+          <footer class="ip-banco-pie">
+            <button type="button" class="ip-banco-cancelar" @click="flyerProducto = null">Cerrar</button>
+            <button type="button" class="ip-banco-usar" @click="abrirBancoDesdeFlyer">Buscar foto en el banco</button>
+          </footer>
+        </div>
+      </div>
+    </Teleport>
+
     <p v-if="errorMsg" class="ip-error">{{ errorMsg }}</p>
     <p v-if="okMsg" class="ip-ok">{{ okMsg }}</p>
   </section>
@@ -361,7 +402,7 @@ let bancoPedido = 0
 
 function abrirBanco(p: Producto) {
   bancoProducto.value = p
-  bancoQuery.value = p.nombre_prod || ''
+  bancoQuery.value = [p.nombre_prod, p.marca_prod].filter(Boolean).join(' ')
   bancoResultados.value = []
   bancoElegida.value = null
   errorMsg.value = ''
@@ -402,6 +443,61 @@ async function buscarBanco() {
   } finally {
     if (pedido === bancoPedido) bancoCargando.value = false
   }
+}
+
+// ─── Datos para reconocer el producto ───
+const UNIDADES: Record<string, string> = {
+  mililitro: 'ml', mililitros: 'ml', ml: 'ml', cc: 'cc',
+  litro: 'L', litros: 'L', l: 'L',
+  gramo: 'g', gramos: 'g', g: 'g', gr: 'g', grs: 'g',
+  kilogramo: 'kg', kilogramos: 'kg', kg: 'kg',
+  metro: 'm', metros: 'm', m: 'm',
+  unidad: 'u', unidades: 'u', u: 'u',
+}
+
+// "Kilsen · 473 ml" (marca y presentación; se omite "1 Unidad")
+function detalle(p: Producto): string {
+  const cant = Number(p.cantidad_prod)
+  const uni = UNIDADES[(p.unidad_prod || '').toLowerCase().trim()] ?? (p.unidad_prod || '')
+  const presentacion = cant && !(uni === 'u' && cant === 1)
+    ? `${Number.isInteger(cant) ? cant : cant.toLocaleString('es-AR')} ${uni}`.trim()
+    : ''
+  return [p.marca_prod, presentacion].filter(Boolean).join(' · ')
+}
+
+function formatoPrecio(v: any): string {
+  const n = Number(v)
+  return Number.isFinite(n) ? n.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : String(v)
+}
+
+// ─── Flyer de origen (productos cargados desde un flyer) ───
+interface Flyer { imagen_url: string; texto: string; creado_en?: string }
+const flyers = ref<Record<string, Flyer[]>>({})
+const flyerProducto = ref<Producto | null>(null)
+
+async function cargarFlyers() {
+  const ids = pendientes.value.map(p => p.id_prod).filter(id => !(id in flyers.value))
+  if (!ids.length) return
+  try {
+    const res = await $fetch<Record<string, Flyer[]>>(`${API}/imagenes/flyers`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      query: { ids: ids.join(',') },
+    })
+    const nuevos: Record<string, Flyer[]> = {}
+    for (const id of ids) nuevos[id] = res?.[id] || []
+    flyers.value = { ...flyers.value, ...nuevos }
+  } catch (e) {
+    // Sin flyers igual se puede trabajar: solo no aparece el botón "Ver flyer"
+    console.error('No se pudieron traer los flyers:', e)
+  }
+}
+
+watch(() => pendientes.value.map(p => p.id_prod).join(','), () => { if (import.meta.client) cargarFlyers() }, { immediate: true })
+
+function abrirBancoDesdeFlyer() {
+  const p = flyerProducto.value
+  flyerProducto.value = null
+  if (p) abrirBanco(p)
 }
 
 // ─── Pegar link de Supabase Storage ───
@@ -546,6 +642,24 @@ async function elegirDelBanco(url: string) {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .ip-cat { font-size: 0.72rem; color: var(--text-muted, #71717a); }
+.ip-detalle { font-size: 0.76rem; font-weight: 600; color: var(--text-secondary, #a1a1aa); }
+.ip-precio {
+  font-family: var(--font-precio, inherit); font-variant-numeric: tabular-nums;
+  font-size: 0.8rem; font-weight: 700; color: var(--text-primary, #f4f4f5);
+}
+.ip-ean { font-variant-numeric: tabular-nums; }
+.ip-flyer-btn {
+  display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start;
+  margin-top: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.15));
+  color: var(--text-secondary, #a1a1aa); font-size: 0.72rem; font-weight: 600;
+}
+.ip-flyer-btn:hover { border-color: var(--accent-gold, #e8c4a0); color: var(--text-primary, #f4f4f5); }
+.ip-flyer { margin: 0 0 1rem; }
+.ip-flyer-texto { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--text-secondary, #a1a1aa); }
+.ip-flyer-texto strong { color: var(--text-primary, #f4f4f5); }
+.ip-flyer img { width: 100%; border-radius: 10px; background: #fff; display: block; }
+.ip-flyer figcaption { margin-top: 0.35rem; font-size: 0.72rem; color: var(--text-muted, #71717a); text-align: center; }
 
 .ip-upload {
   display: flex; align-items: center; justify-content: center; gap: 0.4rem;

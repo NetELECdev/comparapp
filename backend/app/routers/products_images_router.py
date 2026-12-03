@@ -416,3 +416,53 @@ def buscar_en_banco(
     # Ante el mismo puntaje, primero los archivos del bucket y despues las fotos en uso
     orden = sorted(resultados.values(), key=lambda r: (-r["puntaje"], r["origen"] != "bucket", r["nombre"].lower()))
     return {"count": len(orden), "results": orden[:limit]}
+
+
+@router.get("/api/v1/imagenes/flyers")
+def flyers_de_productos(
+    ids: str = Query(..., description="id_prod separados por coma"),
+    authorization: Optional[str] = Header(None),
+    db: DatabaseManager = Depends(get_db)
+):
+    """
+    Para productos cargados desde un flyer (ingesta), devuelve la foto del flyer
+    y el texto que se leyo, para saber cual es el producto real al buscarle foto.
+    Respuesta: { id_prod: [ { imagen_url, texto, creado_en } ] }
+    """
+    set_user_from_token(db, authorization)
+    if not db.current_user:
+        raise HTTPException(status_code=401, detail="No autenticado")
+    rol = db.get_user_role()
+    if rol not in ("admin", "comercio"):
+        raise HTTPException(status_code=403, detail="Permisos insuficientes")
+    if rol == "comercio" and not db.current_user.get("comercio_verificado_user"):
+        raise HTTPException(status_code=403, detail="Tu comercio todavia no esta verificado")
+
+    patron_uuid = re.compile(r"^[0-9a-fA-F-]{36}$")
+    lista = [i.strip() for i in ids.split(",") if patron_uuid.match(i.strip())][:300]
+    if not lista:
+        return {}
+
+    try:
+        resultado = {}
+        for i in range(0, len(lista), 100):
+            filas = (
+                db.supabase.table("ingesta_propuestas")
+                .select("id_prod_sugerido, imagen_url, texto_original, creado_en")
+                .in_("id_prod_sugerido", lista[i:i + 100])
+                .not_.is_("imagen_url", "null")
+                .order("creado_en", desc=True)
+                .execute().data
+            ) or []
+            for f in filas:
+                lst = resultado.setdefault(f["id_prod_sugerido"], [])
+                if any(x["imagen_url"] == f["imagen_url"] for x in lst):
+                    continue
+                lst.append({
+                    "imagen_url": f["imagen_url"],
+                    "texto": f.get("texto_original") or "",
+                    "creado_en": f.get("creado_en"),
+                })
+        return resultado
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error buscando flyers: {str(e)}")
