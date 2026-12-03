@@ -351,20 +351,22 @@
           <p v-else-if="similares.length <= 1" class="similares-vacio">Todavía no encontramos productos parecidos para comparar.</p>
           <ol v-else class="similares-lista">
             <li
-              v-for="(s, i) in similares"
+              v-for="s in similares"
               :key="s.id_prod"
               class="similar-item"
-              :class="{ 'es-este': s.id_prod === producto.id_prod, 'es-mejor': i === 0 && !!s.porUnidad }"
-              @click="s.id_prod !== producto.id_prod && irADetalle(s.id_prod)"
+              :class="`es-${s.rol}`"
+              @click="s.rol !== 'este' && irADetalle(s.id_prod)"
             >
-              <span class="similar-pos">{{ i + 1 }}</span>
               <div class="similar-info">
+                <span class="similar-rol">{{ s.rol === 'mejor' ? 'Más barato' : s.rol === 'este' ? 'Este producto' : 'Más caro' }}</span>
                 <span class="similar-nombre">{{ s.nombre_prod }}</span>
-                <span class="similar-meta">{{ s.comercio_prod }}<template v-if="s.id_prod === producto.id_prod"> · este</template></span>
+                <span class="similar-meta">{{ s.comercio_prod }}</span>
               </div>
               <div class="similar-precios">
+                <!-- Arriba: el precio tal como lo vende el comercio -->
+                <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}<small v-if="s.tamano"> x {{ s.tamano }}</small></span>
+                <!-- Abajo: precio por kg/L para comparar -->
                 <span class="similar-unidad">{{ s.porUnidad ? formatoPorUnidad(s.porUnidad) : 'sin tamaño' }}</span>
-                <span class="similar-precio" :class="{ 'es-oferta': s.enOferta }">${{ formatPrice(s.precio) }}<template v-if="s.tamano"> x {{ s.tamano }}</template></span>
               </div>
             </li>
           </ol>
@@ -837,6 +839,7 @@ interface Similar {
   enOferta: boolean
   porUnidad: ReturnType<typeof porUnidad>
   tamano: string
+  rol?: 'mejor' | 'este' | 'caro'
 }
 const similares = ref<Similar[]>([])
 const loadingSimilares = ref(false)
@@ -892,7 +895,14 @@ async function cargarSimilares() {
       if (b.porUnidad) return 1
       return a.precio - b.precio
     })
-    similares.value = lista.slice(0, 10)
+    // Como máximo 3: el más barato, este producto y el siguiente más caro
+    const iEste = lista.findIndex(s => s.id_prod === producto.value!.id_prod)
+    const elegidos: Similar[] = []
+    if (iEste > 0) elegidos.push({ ...lista[0], rol: 'mejor' })
+    elegidos.push({ ...lista[iEste], rol: 'este' })
+    const siguiente = lista[iEste + 1]
+    if (siguiente && (!lista[iEste].porUnidad || siguiente.porUnidad)) elegidos.push({ ...siguiente, rol: 'caro' })
+    similares.value = elegidos
   } catch (err) {
     console.error('Sin similares:', err)
     similares.value = []
@@ -1619,15 +1629,26 @@ onMounted(async () => {
 }
 .similar-meta { font-size: 0.72rem; color: var(--text-muted); }
 .similar-precios { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
-.similar-unidad {
-  font-family: var(--font-precio);
-  font-size: 0.9rem;
-  color: var(--text-primary);
-}
+/* Arriba y grande: el precio del comercio; abajo y chico: por kg */
 .similar-precio {
   font-family: var(--font-precio);
-  font-size: 0.72rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+.similar-precio small { font-size: 0.72rem; color: var(--text-secondary); }
+.similar-unidad {
+  font-family: var(--font-precio);
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
+.similar-rol {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.similar-item.es-mejor .similar-rol { color: var(--barato); }
+.similar-item.es-caro .similar-rol { color: var(--caro); }
 .similar-precio.es-oferta { color: var(--oferta); }
 </style>
