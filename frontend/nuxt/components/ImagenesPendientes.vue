@@ -47,6 +47,9 @@
           <span v-if="detalle(p)" class="ip-detalle">{{ detalle(p) }}</span>
           <span v-if="p.precio_prod" class="ip-precio">${{ formatoPrecio(p.precio_prod) }}</span>
           <span v-if="p.comercio_prod" class="ip-cat">{{ p.comercio_prod }}</span>
+          <span v-if="origen(p)" class="ip-cat">{{ origen(p) }}</span>
+          <span v-if="descripcion(p)" class="ip-desc">{{ descripcion(p) }}</span>
+          <span v-if="flyers[p.id_prod]?.[0]?.texto" class="ip-leido">Se leyó: “{{ flyers[p.id_prod][0].texto }}”</span>
           <span v-if="p.ean_prod" class="ip-cat ip-ean">Código {{ p.ean_prod }}</span>
           <span v-if="p.cate_prod" class="ip-cat">{{ p.cate_prod }}</span>
           <button
@@ -453,6 +456,7 @@ const UNIDADES: Record<string, string> = {
   kilogramo: 'kg', kilogramos: 'kg', kg: 'kg',
   metro: 'm', metros: 'm', m: 'm',
   unidad: 'u', unidades: 'u', u: 'u',
+  paquete: 'paquete', paquetes: 'paquete', pack: 'pack', docena: 'docena',
 }
 
 // "Kilsen · 473 ml" (marca y presentación; se omite "1 Unidad")
@@ -463,6 +467,23 @@ function detalle(p: Producto): string {
     ? `${Number.isInteger(cant) ? cant : cant.toLocaleString('es-AR')} ${uni}`.trim()
     : ''
   return [p.marca_prod, presentacion].filter(Boolean).join(' · ')
+}
+
+// "Cargado el 24/11/2026 · desde flyer"
+function origen(p: Producto): string {
+  const partes: string[] = []
+  if (p.fecha_prod) {
+    const f = new Date(p.fecha_prod)
+    if (!isNaN(f.getTime())) partes.push(`Cargado el ${f.toLocaleDateString('es-AR')}`)
+  }
+  if (/flyer/i.test(p.describe_prod || '')) partes.push('desde flyer')
+  return partes.join(' · ')
+}
+
+// La descripción solo si es propia (no el texto automático "Cargado desde flyer")
+function descripcion(p: Producto): string {
+  const d = (p.describe_prod || '').trim()
+  return d && !/^cargado desde flyer/i.test(d) ? d : ''
 }
 
 function formatoPrecio(v: any): string {
@@ -648,6 +669,15 @@ async function elegirDelBanco(url: string) {
   font-size: 0.8rem; font-weight: 700; color: var(--text-primary, #f4f4f5);
 }
 .ip-ean { font-variant-numeric: tabular-nums; }
+.ip-desc {
+  font-size: 0.72rem; color: var(--text-secondary, #a1a1aa); line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ip-leido {
+  margin-top: 0.15rem; font-size: 0.72rem; line-height: 1.3; font-style: italic;
+  color: var(--text-secondary, #a1a1aa);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
 .ip-flyer-btn {
   display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start;
   margin-top: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 999px; cursor: pointer;
