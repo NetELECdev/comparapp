@@ -668,14 +668,12 @@ async function cargarPorCategoria(categoria: string) {
 
 // Recibe el EAN leído por el escáner: lo carga en la búsqueda (el watch
 // dispara fetchSearchResults solo) y avisa si no hay resultados.
-async function onEanEscaneado(ean: string) {
+// El código escaneado abre la pantalla de veredicto (/escanear/[ean]):
+// dónde está más barato, a qué distancia y, si nadie lo tiene, qué producto es.
+function onEanEscaneado(ean: string) {
   escanerAbierto.value = false
   escanerMsg.value = ''
-  searchQuery.value = ean
-  await fetchSearchResults(ean)
-  if (productos.value.length === 0) {
-    escanerMsg.value = `No encontramos ningún producto con el código ${ean}. Probá buscando por nombre.`
-  }
+  navigateTo(`/escanear/${encodeURIComponent(ean)}`)
 }
 
 function applySearch() {
