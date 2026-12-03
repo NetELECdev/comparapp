@@ -57,8 +57,19 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          {{ subiendoId === p.id_prod ? 'Subiendo...' : 'Subir foto' }}
+          {{ subiendoId === p.id_prod ? 'Guardando...' : 'Subir foto' }}
         </label>
+        <button
+          type="button"
+          class="ip-banco-btn"
+          :disabled="subiendoId !== null"
+          @click="abrirBanco(p)"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          Elegir del banco
+        </button>
       </article>
     </div>
 
@@ -70,13 +81,63 @@
       Mostrar más ({{ pendientes.length - visibles }} restantes)
     </button>
 
+    <!-- Banco de imágenes: elegir una foto que ya está en el bucket -->
+    <Teleport to="body">
+      <div v-if="bancoProducto" class="ip-banco-overlay" @click.self="cerrarBanco">
+        <div class="ip-banco" role="dialog" aria-modal="true" aria-labelledby="ip-banco-titulo">
+          <header class="ip-banco-head">
+            <div>
+              <h3 id="ip-banco-titulo">Elegir del banco</h3>
+              <p>Para <strong>{{ bancoProducto.nombre_prod }}</strong></p>
+            </div>
+            <button type="button" class="ip-banco-cerrar" aria-label="Cerrar" @click="cerrarBanco">✕</button>
+          </header>
+
+          <div class="ip-banco-buscar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+            <input
+              ref="bancoInput"
+              v-model="bancoQuery"
+              type="text"
+              placeholder="Buscá por nombre, marca o tipo..."
+              @input="buscarBancoDiferido"
+            />
+          </div>
+
+          <div class="ip-banco-cuerpo">
+            <div v-if="bancoCargando" class="ip-banco-estado"><span class="ip-spinner" /></div>
+            <p v-else-if="bancoError" class="ip-error">{{ bancoError }}</p>
+            <p v-else-if="bancoQuery.trim().length < 2" class="ip-banco-estado">Escribí al menos 2 letras.</p>
+            <p v-else-if="!bancoResultados.length" class="ip-banco-estado">
+              No encontramos fotos para "{{ bancoQuery }}". Probá con otra palabra (por ejemplo, solo la marca o el tipo de producto).
+            </p>
+            <div v-else class="ip-banco-grid">
+              <button
+                v-for="r in bancoResultados"
+                :key="r.url"
+                type="button"
+                class="ip-banco-item"
+                :disabled="subiendoId !== null"
+                :title="r.nombre"
+                @click="elegirDelBanco(r.url)"
+              >
+                <img :src="r.url" :alt="r.nombre" loading="lazy" />
+                <span class="ip-banco-nombre">{{ r.nombre }}</span>
+                <span class="ip-banco-origen">{{ r.origen === 'bucket' ? 'Archivo' : 'En uso' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <p v-if="errorMsg" class="ip-error">{{ errorMsg }}</p>
     <p v-if="okMsg" class="ip-ok">{{ okMsg }}</p>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRuntimeConfig } from '#app'
 import { necesitaFoto } from '~/utils/imagenProducto'
 
@@ -138,6 +199,28 @@ function thumb(p: Producto): string {
   return map[(p.cate_prod || '').toLowerCase().trim()] || '/images/avatar_default.png'
 }
 
+// Guarda la URL en el producto y la propaga al mismo producto en otros comercios
+async function asignarUrl(p: Producto, url: string, token: string) {
+  await $fetch(`${API}/products/${p.id_prod}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${token}` },
+    body: { imagen_prod: url },
+  })
+  try {
+    await $fetch(`${API}/products/${p.id_prod}/imagen`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}` },
+      body: { imagen_prod: url },
+    })
+  } catch (e) {
+    // Si la propagación falla, la foto igual quedó guardada en este producto.
+    console.error('No se pudo propagar la imagen a otros comercios:', e)
+  }
+  okMsg.value = `Foto agregada a "${p.nombre_prod}"`
+  setTimeout(() => (okMsg.value = ''), 2500)
+  emit('actualizado')
+}
+
 async function onArchivo(e: Event, p: Producto) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
@@ -148,8 +231,7 @@ async function onArchivo(e: Event, p: Producto) {
   okMsg.value = ''
   try {
     const token = getToken()
-
-    // 1) Subir la imagen al bucket
+    // Subir la imagen al bucket (queda en product-images/productos/)
     const fd = new FormData()
     fd.append('file', file)
     const up = await $fetch<{ url: string }>(`${API}/upload-imagen-producto`, {
@@ -157,34 +239,81 @@ async function onArchivo(e: Event, p: Producto) {
       headers: { Authorization: `Bearer ${token}` },
       body: fd,
     })
-
-    // 2) Persistir en el producto
-    await $fetch(`${API}/products/${p.id_prod}`, {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}` },
-      body: { imagen_prod: up.url },
-    })
-
-    // 3) Propagar al mismo producto en otros comercios (foto compartida)
-    try {
-      await $fetch(`${API}/products/${p.id_prod}/imagen`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-        body: { imagen_prod: up.url },
-      })
-    } catch (e) {
-      // Si la propagación falla, la foto igual quedó guardada en este producto.
-      console.error('No se pudo propagar la imagen a otros comercios:', e)
-    }
-
-    okMsg.value = `Foto agregada a "${p.nombre_prod}"`
-    setTimeout(() => (okMsg.value = ''), 2500)
-    emit('actualizado')
+    await asignarUrl(p, up.url, token)
   } catch (err: any) {
     errorMsg.value = err?.data?.detail || 'No se pudo subir la imagen. Probá de nuevo.'
   } finally {
     subiendoId.value = null
     input.value = ''
+  }
+}
+
+// ─── Banco de imágenes (fotos que ya están en el bucket) ───
+interface ResultadoBanco { url: string; nombre: string; origen: 'bucket' | 'producto' }
+
+const bancoProducto = ref<Producto | null>(null)
+const bancoQuery = ref('')
+const bancoResultados = ref<ResultadoBanco[]>([])
+const bancoCargando = ref(false)
+const bancoError = ref('')
+const bancoInput = ref<HTMLInputElement | null>(null)
+let bancoTimer: ReturnType<typeof setTimeout> | null = null
+let bancoPedido = 0
+
+function abrirBanco(p: Producto) {
+  bancoProducto.value = p
+  bancoQuery.value = p.nombre_prod || ''
+  bancoResultados.value = []
+  errorMsg.value = ''
+  buscarBanco()
+  nextTick(() => bancoInput.value?.focus())
+}
+
+function cerrarBanco() {
+  bancoProducto.value = null
+  if (bancoTimer) clearTimeout(bancoTimer)
+}
+
+function buscarBancoDiferido() {
+  if (bancoTimer) clearTimeout(bancoTimer)
+  bancoTimer = setTimeout(buscarBanco, 300)
+}
+
+async function buscarBanco() {
+  const q = bancoQuery.value.trim()
+  bancoError.value = ''
+  if (q.length < 2) { bancoResultados.value = []; return }
+  const pedido = ++bancoPedido
+  bancoCargando.value = true
+  try {
+    const res = await $fetch<{ count: number; results: ResultadoBanco[] }>(`${API}/imagenes/banco`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      query: { q, limit: 40 },
+    })
+    if (pedido === bancoPedido) bancoResultados.value = res.results || []
+  } catch (err: any) {
+    if (pedido === bancoPedido) {
+      bancoResultados.value = []
+      bancoError.value = err?.data?.detail || 'No se pudo buscar en el banco de imágenes.'
+    }
+  } finally {
+    if (pedido === bancoPedido) bancoCargando.value = false
+  }
+}
+
+async function elegirDelBanco(url: string) {
+  const p = bancoProducto.value
+  if (!p) return
+  cerrarBanco()
+  subiendoId.value = p.id_prod
+  errorMsg.value = ''
+  okMsg.value = ''
+  try {
+    await asignarUrl(p, url, getToken())
+  } catch (err: any) {
+    errorMsg.value = err?.data?.detail || 'No se pudo asignar la imagen. Probá de nuevo.'
+  } finally {
+    subiendoId.value = null
   }
 }
 </script>
@@ -288,6 +417,75 @@ async function onArchivo(e: Event, p: Producto) {
 }
 .ip-upload:hover:not(.disabled) { background: rgba(232, 196, 160, 0.18); }
 .ip-upload.disabled { opacity: 0.6; cursor: wait; }
+
+.ip-banco-btn {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  margin: -0.3rem 0.7rem 0.7rem;
+  padding: 0.5rem; border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.15));
+  color: var(--text-secondary, #a1a1aa);
+  font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.ip-banco-btn:hover:not(:disabled) { border-color: var(--accent-gold, #e8c4a0); color: var(--text-primary, #f4f4f5); }
+.ip-banco-btn:disabled { opacity: 0.6; cursor: wait; }
+
+.ip-banco-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgba(0, 0, 0, 0.6);
+}
+.ip-banco {
+  width: 100%; max-width: 640px; max-height: 85vh;
+  display: flex; flex-direction: column;
+  background: var(--bg-deep, #18181b); color: var(--text-primary, #f4f4f5);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 16px; overflow: hidden;
+}
+.ip-banco-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  padding: 1rem 1.1rem 0.6rem;
+}
+.ip-banco-head h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.ip-banco-head p { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-secondary, #a1a1aa); }
+.ip-banco-cerrar {
+  background: none; border: none; cursor: pointer; font-size: 1rem;
+  color: var(--text-secondary, #a1a1aa); padding: 0.25rem;
+}
+.ip-banco-buscar {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin: 0 1.1rem 0.75rem; padding: 0.6rem 0.8rem; border-radius: 10px;
+  background: var(--bg-input, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+.ip-banco-buscar svg { color: var(--text-muted, #71717a); flex-shrink: 0; }
+.ip-banco-buscar input {
+  flex: 1; min-width: 0; background: none; border: none; outline: none;
+  color: var(--text-primary, #f4f4f5); font-size: 0.9rem;
+}
+.ip-banco-cuerpo { overflow-y: auto; padding: 0 1.1rem 1.1rem; }
+.ip-banco-estado {
+  display: flex; justify-content: center; padding: 2rem 0.5rem; margin: 0;
+  text-align: center; font-size: 0.85rem; color: var(--text-secondary, #a1a1aa);
+}
+.ip-banco-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.6rem;
+}
+.ip-banco-item {
+  display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer;
+  background: var(--bg-card, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  border-radius: 10px; overflow: hidden; color: inherit;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.ip-banco-item:hover:not(:disabled) { border-color: var(--accent-gold, #e8c4a0); transform: translateY(-1px); }
+.ip-banco-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #fff; }
+.ip-banco-nombre {
+  padding: 0.4rem 0.5rem 0; font-size: 0.75rem; font-weight: 600; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ip-banco-origen { padding: 0.15rem 0.5rem 0.45rem; font-size: 0.68rem; color: var(--text-muted, #71717a); }
 
 .ip-error { color: #fb7185; font-size: 0.85rem; margin: 0.75rem 0 0; }
 .ip-ok { color: #4ade80; font-size: 0.85rem; margin: 0.75rem 0 0; }
