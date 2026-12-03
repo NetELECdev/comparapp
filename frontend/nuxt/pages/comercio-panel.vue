@@ -56,6 +56,18 @@
 
       <!-- PANEL APROBADO -->
       <template v-else-if="estadoCargado && estaVerificado">
+        <!-- Aviso: productos sin foto propia -->
+        <div v-if="!loadingProductos && sinFoto > 0" class="aviso-fotos animate-fade-in-up" role="status">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <div class="aviso-fotos-texto">
+            <strong>{{ sinFoto === 1 ? 'Tenés 1 producto sin foto' : `Tenés ${sinFoto} productos sin foto` }}</strong>
+            <span>Los productos con foto propia se ven mejor y se eligen más.</span>
+          </div>
+          <button type="button" class="aviso-fotos-btn" @click="irAFotosPendientes">Subir fotos</button>
+        </div>
+
         <div class="toolbar animate-fade-in-up stagger-1">
           <div class="search-bar">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -258,6 +270,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { navigateTo, useRuntimeConfig } from '#app'
+import { necesitaFoto } from '~/utils/imagenProducto'
 
 interface Producto {
   id_prod: string
@@ -343,6 +356,13 @@ function thumbProducto(p: Producto): string {
   if (p.imagen_prod) return p.imagen_prod
   const catImg = imagenPorCategoria.value[(p.cate_prod || '').toLowerCase().trim()]
   return catImg || '/images/avatar_default.png'
+}
+
+// Productos sin foto propia (vacía o genérica de categoría)
+const sinFoto = computed(() => productos.value.filter(p => necesitaFoto(p)).length)
+
+function irAFotosPendientes() {
+  document.getElementById('fotos-pendientes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const productosFiltrados = computed(() => {
@@ -651,6 +671,22 @@ onMounted(async () => {
   border-radius: 50%; animation: spin 0.8s linear infinite;
 }
 
+.aviso-fotos {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.85rem 1rem; margin-bottom: 0.75rem;
+  background: var(--bg-card); border: 1px solid var(--accent-amber);
+  border-left-width: 4px; border-radius: var(--radius-md);
+}
+.aviso-fotos > svg { color: var(--accent-amber); flex-shrink: 0; }
+.aviso-fotos-texto { flex: 1; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.aviso-fotos-texto strong { font-size: 0.9rem; color: var(--text-primary); }
+.aviso-fotos-texto span { font-size: 0.78rem; color: var(--text-secondary); }
+.aviso-fotos-btn {
+  flex-shrink: 0; padding: 0.55rem 0.9rem; border-radius: var(--radius-md);
+  background: var(--accion); color: var(--accion-sobre); border: none;
+  font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.aviso-fotos-btn:hover { filter: brightness(1.05); }
 .toolbar { display: flex; gap: 0.75rem; }
 .search-bar {
   flex: 1; display: flex; align-items: center; gap: 0.625rem;

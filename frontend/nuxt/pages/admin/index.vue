@@ -85,6 +85,33 @@
         </div>
       </div>
 
+      <!-- AVISO: productos sin foto por comercio -->
+      <section v-if="!loading && sinFotoPorComercio.length" class="sin-foto-card animate-fade-in-up stagger-2">
+        <header class="sin-foto-head">
+          <div class="stat-icon-wrap icon-amber">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="sin-foto-title">Productos sin foto</h2>
+            <p class="sin-foto-sub">{{ totalSinFoto }} {{ totalSinFoto === 1 ? 'producto no tiene' : 'productos no tienen' }} foto propia o usan la genérica de su categoría.</p>
+          </div>
+        </header>
+        <ul class="sin-foto-lista">
+          <li v-for="f in sinFotoPorComercio" :key="f.nombre">
+            <NuxtLink
+              class="sin-foto-fila"
+              :to="f.id ? `/admin/gestion-comercios?comercio=${encodeURIComponent(f.id)}` : '/admin/gestion-comercios'"
+            >
+              <span class="sin-foto-nombre">{{ f.nombre }}</span>
+              <span class="sin-foto-num">{{ f.sinFoto }} <small>de {{ f.total }}</small></span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </NuxtLink>
+          </li>
+        </ul>
+      </section>
+
       <!-- TABS -->
       <div class="tabs-bar animate-fade-in-up stagger-2">
         <button v-for="tab in tabs" :key="tab.id" class="tab-btn" :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id; tab.id === 'comercios-pendientes' && cargarComerciosPendientes(); tab.id === 'usuarios' && cargarUsuarios()">
@@ -813,6 +840,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRuntimeConfig, navigateTo } from '#app'
+import { necesitaFoto } from '~/utils/imagenProducto'
 
 // ─── Normalización de texto (nombres de producto) ──────────────
 // Convierte "ACEITE DE OLIVA" o "aceite de oliva" a "Aceite de Oliva",
@@ -1151,6 +1179,32 @@ const productosPorComercio = computed(() => {
 function contarProductos(prov: Comercio): number {
   return productosPorComercio.value.get((prov.nombre_comer || '').trim().toLowerCase()) || 0
 }
+
+// ─── Productos sin foto por comercio ──────────────────────────
+// Sin foto = imagen vacía o genérica de categoría (utils/imagenProducto).
+const sinFotoPorComercio = computed(() => {
+  const idPorNombre = new Map<string, string>()
+  for (const c of comercios.value) {
+    idPorNombre.set((c.nombre_comer || '').trim().toLowerCase(), String(c.id_comer))
+  }
+  const grupos = new Map<string, { id: string | null; nombre: string; total: number; sinFoto: number }>()
+  for (const p of productos.value) {
+    if (p.activo_prod === false) continue
+    const nombre = (p.comercio_prod || '').trim()
+    const key = nombre.toLowerCase()
+    if (!key) continue
+    let g = grupos.get(key)
+    if (!g) {
+      g = { id: idPorNombre.get(key) || null, nombre, total: 0, sinFoto: 0 }
+      grupos.set(key, g)
+    }
+    g.total++
+    if (necesitaFoto(p)) g.sinFoto++
+  }
+  return [...grupos.values()].filter(g => g.sinFoto > 0).sort((a, b) => b.sinFoto - a.sinFoto)
+})
+
+const totalSinFoto = computed(() => sinFotoPorComercio.value.reduce((s, g) => s + g.sinFoto, 0))
 
 const categoriasUnicas = computed(() => {
   const set = new Set(productos.value.map(p => p.cate_prod).filter(Boolean))
@@ -1799,6 +1853,17 @@ onMounted(() => {
 .stat-info { display: flex; flex-direction: column; gap: 0.2rem; }
 .stat-value { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
 .stat-label { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; }
+.sin-foto-card { margin-top: 0.875rem; padding: 1.125rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-amber); border-radius: var(--radius-lg); }
+.sin-foto-head { display: flex; align-items: center; gap: 0.875rem; margin-bottom: 0.75rem; }
+.sin-foto-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.sin-foto-sub { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+.sin-foto-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.sin-foto-fila { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-subtle); color: var(--text-primary); text-decoration: none; transition: border-color 0.2s, background 0.2s; }
+.sin-foto-fila:hover { border-color: var(--accent-amber); background: var(--bg-card-hover); }
+.sin-foto-nombre { flex: 1; font-size: 0.88rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sin-foto-num { font-family: var(--font-precio, inherit); font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent-amber); }
+.sin-foto-num small { font-weight: 500; color: var(--text-muted); }
+.sin-foto-fila svg { color: var(--text-muted); flex-shrink: 0; }
 
 /* ─── TABS ─── */
 .tabs-bar { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.25rem; scrollbar-width: none; }

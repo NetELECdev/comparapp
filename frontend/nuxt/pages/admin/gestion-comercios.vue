@@ -98,8 +98,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { navigateTo } from '#app'
+import { ref, computed, onMounted, nextTick } from 'vue'
+import { navigateTo, useRoute } from '#app'
+import { necesitaFoto } from '~/utils/imagenProducto'
 
 interface Comercio {
   id_comer: string
@@ -117,6 +118,7 @@ interface Producto {
 }
 
 const { api } = useApi()
+const route = useRoute()
 
 // Admin (mismo patrón que /comercios)
 const user = ref<any>(null)
@@ -159,8 +161,9 @@ const productosFiltrados = computed(() => {
 })
 
 // Resumen (siempre sobre el total del comercio, no sobre la búsqueda)
-const conFoto = computed(() => productos.value.filter(p => p.imagen_prod).length)
-const sinFoto = computed(() => productos.value.filter(p => !p.imagen_prod).length)
+// Sin foto = imagen vacía o genérica de categoría (utils/imagenProducto)
+const conFoto = computed(() => productos.value.filter(p => !necesitaFoto(p)).length)
+const sinFoto = computed(() => productos.value.filter(p => necesitaFoto(p)).length)
 const sinEan = computed(() => productos.value.filter(p => !p.ean_prod).length)
 
 const imagenPorCategoria = computed(() => {
@@ -220,6 +223,18 @@ onMounted(async () => {
   }
   if (!isAdmin.value) return
   await Promise.all([cargarComercios(), cargarCategorias()])
+
+  // Llegada desde el aviso "Productos sin foto" de /admin: ?comercio=<id_comer>
+  const pedido = route.query.comercio
+  if (typeof pedido === 'string' && pedido) {
+    const c = comercios.value.find(x => String(x.id_comer) === pedido)
+    if (c) {
+      comercioSel.value = c
+      await cargarProductos()
+      await nextTick()
+      document.getElementById('fotos-pendientes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 })
 </script>
 

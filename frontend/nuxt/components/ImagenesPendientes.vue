@@ -1,5 +1,5 @@
 <template>
-  <section class="img-pend">
+  <section id="fotos-pendientes" class="img-pend">
     <header class="ip-header">
       <div class="ip-title">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -9,7 +9,7 @@
         <span v-if="pendientes.length" class="ip-count">{{ pendientes.length }}</span>
       </div>
       <p class="ip-sub">
-        Estos productos todavía no tienen foto propia (se muestran con la imagen de su categoría).
+        Estos productos todavía no tienen foto propia (no tienen imagen o usan la genérica de su categoría).
         Subí la foto real de cada uno; se aplica también al mismo producto en otros comercios.
       </p>
     </header>
@@ -78,6 +78,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRuntimeConfig } from '#app'
+import { necesitaFoto } from '~/utils/imagenProducto'
 
 interface Producto {
   id_prod: string
@@ -104,7 +105,7 @@ const errorMsg = ref('')
 const okMsg = ref('')
 
 const totalConImagen = computed(() =>
-  (props.productos || []).filter(p => p.imagen_prod).length
+  (props.productos || []).filter(p => !necesitaFoto(p)).length
 )
 const totalProductos = computed(() => (props.productos || []).length)
 const porcentaje = computed(() =>
@@ -113,7 +114,7 @@ const porcentaje = computed(() =>
 
 // Solo los productos SIN foto propia
 const pendientes = computed(() =>
-  (props.productos || []).filter(p => !p.imagen_prod)
+  (props.productos || []).filter(p => necesitaFoto(p))
 )
 
 // Paginación: mostrar de a 24
@@ -132,6 +133,7 @@ function getToken(): string {
 
 // Placeholder de categoría mientras no tiene foto (mismo criterio que la grilla)
 function thumb(p: Producto): string {
+  if (p.imagen_prod) return p.imagen_prod
   const map = props.imagenPorCategoria || {}
   return map[(p.cate_prod || '').toLowerCase().trim()] || '/images/avatar_default.png'
 }
