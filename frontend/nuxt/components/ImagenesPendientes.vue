@@ -70,6 +70,17 @@
           </svg>
           Elegir del banco
         </button>
+        <button
+          type="button"
+          class="ip-banco-btn"
+          :disabled="subiendoId !== null"
+          @click="abrirLink(p)"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          Pegar link
+        </button>
       </article>
     </div>
 
@@ -153,15 +164,80 @@
       </div>
     </Teleport>
 
+    <!-- Pegar link de Supabase Storage -->
+    <Teleport to="body">
+      <div v-if="linkProducto" class="ip-banco-overlay" @click.self="cerrarLink">
+        <div class="ip-banco ip-link" role="dialog" aria-modal="true" aria-labelledby="ip-link-titulo">
+          <header class="ip-banco-head">
+            <div class="ip-banco-actual">
+              <img :src="thumb(linkProducto)" alt="" />
+              <div>
+                <h3 id="ip-link-titulo">Pegar link de la foto</h3>
+                <p><strong>{{ linkProducto.nombre_prod }}</strong></p>
+                <p>{{ linkProducto.imagen_prod ? 'Foto actual: la genérica de su categoría' : 'Todavía no tiene foto' }}</p>
+              </div>
+            </div>
+            <button type="button" class="ip-banco-cerrar" aria-label="Cerrar" @click="cerrarLink">✕</button>
+          </header>
+
+          <div class="ip-banco-buscar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <input
+              ref="linkInput"
+              v-model="linkTexto"
+              type="text"
+              inputmode="url"
+              placeholder="Pegá el link de Supabase o el nombre (ej. Pollo.jpg)"
+            />
+          </div>
+          <p class="ip-banco-ayuda">
+            Sirve el link de la foto en el panel de Supabase (Storage → product-images → abrir la foto), su link público, o solo el nombre del archivo.
+          </p>
+
+          <div class="ip-banco-cuerpo">
+            <p v-if="!linkTexto.trim()" class="ip-banco-estado">La vista previa aparece acá.</p>
+            <p v-else-if="linkResultado.error" class="ip-error">{{ linkResultado.error }}</p>
+            <div v-else class="ip-link-preview">
+              <img
+                v-show="linkEstado !== 'error'"
+                :key="linkResultado.url"
+                :src="linkResultado.url"
+                alt="Vista previa"
+                @load="linkEstado = 'ok'"
+                @error="linkEstado = 'error'"
+              />
+              <p v-if="linkEstado === 'error'" class="ip-error">
+                No se encontró una foto con ese link. Revisá el nombre (mayúsculas y extensión, ej. .jpg o .png).
+              </p>
+              <p v-else-if="linkEstado === 'cargando'" class="ip-banco-estado">Cargando vista previa...</p>
+            </div>
+          </div>
+
+          <footer class="ip-banco-pie">
+            <button type="button" class="ip-banco-cancelar" @click="cerrarLink">Cancelar</button>
+            <button
+              type="button"
+              class="ip-banco-usar"
+              :disabled="!linkResultado.url || linkEstado !== 'ok' || subiendoId !== null"
+              @click="usarLink"
+            >
+              Usar esta foto
+            </button>
+          </footer>
+        </div>
+      </div>
+    </Teleport>
+
     <p v-if="errorMsg" class="ip-error">{{ errorMsg }}</p>
     <p v-if="okMsg" class="ip-ok">{{ okMsg }}</p>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { useRuntimeConfig } from '#app'
-import { necesitaFoto } from '~/utils/imagenProducto'
+import { necesitaFoto, linkAUrlPublica } from '~/utils/imagenProducto'
+import { SUPABASE_URL } from '~/composables/useSupabaseAuth'
 
 interface Producto {
   id_prod: string
@@ -328,6 +404,45 @@ async function buscarBanco() {
   }
 }
 
+// ─── Pegar link de Supabase Storage ───
+const linkProducto = ref<Producto | null>(null)
+const linkTexto = ref('')
+const linkEstado = ref<'cargando' | 'ok' | 'error'>('cargando')
+const linkInput = ref<HTMLInputElement | null>(null)
+const linkResultado = computed(() => linkAUrlPublica(linkTexto.value, SUPABASE_URL))
+
+// Cada link nuevo vuelve a esperar a que cargue la vista previa
+watch(() => linkResultado.value.url, () => { linkEstado.value = 'cargando' })
+
+function abrirLink(p: Producto) {
+  linkProducto.value = p
+  linkTexto.value = ''
+  linkEstado.value = 'cargando'
+  errorMsg.value = ''
+  nextTick(() => linkInput.value?.focus())
+}
+
+function cerrarLink() {
+  linkProducto.value = null
+}
+
+async function usarLink() {
+  const p = linkProducto.value
+  const url = linkResultado.value.url
+  if (!p || !url || linkEstado.value !== 'ok') return
+  cerrarLink()
+  subiendoId.value = p.id_prod
+  errorMsg.value = ''
+  okMsg.value = ''
+  try {
+    await asignarUrl(p, url, getToken())
+  } catch (err: any) {
+    errorMsg.value = err?.data?.detail || 'No se pudo asignar la imagen. Probá de nuevo.'
+  } finally {
+    subiendoId.value = null
+  }
+}
+
 async function elegirDelBanco(url: string) {
   const p = bancoProducto.value
   if (!p) return
@@ -486,6 +601,13 @@ async function elegirDelBanco(url: string) {
 .ip-banco-item.elegida {
   border-color: var(--accion, #e8c4a0);
   box-shadow: 0 0 0 2px var(--accion, #e8c4a0);
+}
+.ip-link { max-width: 480px; }
+.ip-link-preview { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.ip-link-preview img {
+  width: 100%; max-width: 260px; aspect-ratio: 1 / 1; object-fit: contain;
+  background: #fff; border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
 }
 .ip-banco-pie {
   display: flex; justify-content: flex-end; gap: 0.6rem;
