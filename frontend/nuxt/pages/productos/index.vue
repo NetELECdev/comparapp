@@ -286,7 +286,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute, useRuntimeConfig, navigateTo } from '#app'
 import ProductRow from '~/components/ProductRow.vue'
 import EscanerBarras from '~/components/EscanerBarras.vue'
@@ -766,6 +766,21 @@ onMounted(async () => {
   // Leer query params que llegan desde el dashboard (categorías, búsqueda directa)
   const qCategoria = route.query.categoria as string | undefined
   const qBusqueda = route.query.q as string | undefined
+
+  // Si se llegó desde el buscador del inicio (?buscar=1), dejar el cursor
+  // en el buscador para seguir escribiendo sin otro click.
+  if (route.query.buscar) {
+    await nextTick()
+    const input = searchInputRef.value
+    if (input) {
+      input.focus()
+      const fin = input.value.length
+      input.setSelectionRange(fin, fin)
+    }
+    // Sacar ?buscar de la URL para que recargar no vuelva a robar el foco.
+    const { buscar, ...resto } = route.query
+    navigateTo({ path: route.path, query: resto }, { replace: true })
+  }
 
   cargarComercios()
   cargarOfertas()

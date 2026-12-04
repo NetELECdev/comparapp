@@ -87,7 +87,7 @@
             type="text"
             class="search-input"
             placeholder="Buscá un producto"
-            @focus="irABusqueda"
+            @focus="irABuscarConFoco"
           />
           <!-- Único acceso al escáner del inicio: un "lector" dentro del
                buscador, con un láser fino que recorre el código (quieto con
@@ -515,6 +515,14 @@ function irABusqueda() {
   const q = busquedaDash.value.trim()
   // NOTA: /productos/lista no existe como ruta (404) — la página real es /productos
   navigateTo(q ? `/productos?q=${encodeURIComponent(q)}` : '/productos')
+}
+
+// Click (foco) en el buscador del inicio: lleva a Productos pidiendo que
+// deje el cursor en su buscador (?buscar=1), para poder escribir sin volver
+// a hacer click.
+function irABuscarConFoco() {
+  const q = busquedaDash.value.trim()
+  navigateTo({ path: '/productos', query: q ? { q, buscar: '1' } : { buscar: '1' } })
 }
 
 // Acciones que requieren cuenta (perfil, alertas): si hay sesión va al
